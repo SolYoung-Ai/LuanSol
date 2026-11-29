@@ -181,12 +181,12 @@ export default function Login() {
         <h1 className="lg-h1">{title}</h1>
 
         {!a.configured && <p className="lg-msg is-warn">
-          {t('当前构建未配置云端环境变量，登录不可用；项目仍会保存在本机浏览器。',
-            'This build has no cloud environment configured, so signing in is unavailable. Projects still save in this browser.')}
+          {t('当前构建未配置 Supabase 公开参数，登录不可用；项目仍会保存在本机浏览器。',
+            'This build has no Supabase credentials, so signing in is unavailable. Projects still save in this browser.')}
         </p>}
         {a.configured && !a.originOk && <p className="lg-msg is-warn">
-          {t('当前域名不在云端安全域名白名单内，登录会被浏览器拦截，请使用正式站点。',
-            'This domain is not in the cloud allowed-origin list, so sign-in will be blocked. Please use the official site.')}
+          {t('Supabase 的站点地址与回跳白名单还没配好，登录可能失败。',
+            'Supabase site URL / redirect allow list is not configured, so sign-in may fail.')}
         </p>}
 
         {step === 'email' && <>
@@ -262,7 +262,7 @@ export default function Login() {
               ? <button onClick={() => reset('in')}>{t('已有账号？去登录', 'Already have an account? Sign in')}</button>
               : <>{t('还没有账号？', 'New here?')} <button onClick={() => reset('up')}>{t('创建账户', 'Create account')}</button></>}
           </p>
-          {mode === 'in' && <p className="lg-hint lg-alt">
+          {mode === 'in' && LOGIN_CONFIG.methods.emailCode && <p className="lg-hint lg-alt">
             <button onClick={() => { setStep('email'); setMsg(null); setPassword(''); }}>
               {t('改用邮箱验证码登录', 'Use a one-time email code instead')}
             </button>

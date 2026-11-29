@@ -208,7 +208,7 @@ export default function Workspace() {
                 `Cloud synced${sync.lastSync ? ` · last ${new Date(sync.lastSync).toLocaleString('en-US', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}`,
               )
               : sync.message || t('待同步', 'Pending sync')}</>
-          : t('未登录 · 作品仅保存在此设备浏览器；登录后可云端同步、多端取回', 'Not signed in · work is saved in this browser only. Sign in to sync and restore across devices')}
+          : t('作品保存在此设备浏览器；登录只用于识别账号，不会上传设计稿', 'Your work is saved in this browser; signing in only identifies your account and uploads nothing')}
       </p>
       {auth.user && <div className="ws-sync-btns">
         <button className="v4-btn-line" onClick={() => void sync.downloadAll()}>{t('取回云端项目', 'Restore from cloud')}</button>

@@ -11,6 +11,7 @@ import type { StructureId } from '../types';
 import { downloadBlob, formatDate, svgToDataUrl } from '../engine/utils';
 import { useAuth } from '../cloud/auth';
 import { useCloudSync } from '../cloud/useCloudSync';
+import { CLOUD_SYNC } from '../cloud/config';
 
 const SAMPLE: Record<StructureId, { l: number; w: number; h: number }> = {
   tuck: { l: 200, w: 150, h: 80 }, topBottom: { l: 200, w: 150, h: 80 }, drawer: { l: 200, w: 150, h: 80 },
@@ -112,12 +113,12 @@ export function Projects() {
   const [syncing, setSyncing] = useState<string | null>(null);
   return <div className="page">
     <PageHead kicker="MY WORKSPACE / 09" title="我的工作台" desc={auth.user
-      ? `已登录 ${auth.user.label}：项目自动保存到本机，并同步到你的云端空间（${sync.message}）。`
-      : `项目保存在本机浏览器（${s.storage}），自动保存，可随时恢复历史版本。登录后可同步到云端。`}
+      ? `已登录 ${auth.user.label}：项目自动保存在本机浏览器（${s.storage}），不会上传云端。`
+      : `项目保存在本机浏览器（${s.storage}），自动保存，可随时恢复历史版本。`}
       right={<div className="head-actions">
-        <Button variant="outline" onClick={() => { if (!auth.user) { setToast('请先在右上角登录，再同步到云端'); go('/account'); return; } void sync.syncNow(); }}>
+        {CLOUD_SYNC && <Button variant="outline" onClick={() => { if (!auth.user) { setToast('请先在右上角登录，再同步到云端'); go('/account'); return; } void sync.syncNow(); }}>
           {auth.user ? '同步到云端' : '登录后云同步'}
-        </Button>
+        </Button>}
         <Button onClick={() => { newProject(); go('/wizard'); }}>＋ 新建项目</Button>
       </div>} />
     {s.projects.length === 0 ? <Empty title="还没有作品" desc="用九步向导整理尺寸、风格与文案，创建你的第一个包装项目。" action={<Button onClick={() => { newProject(); go('/wizard'); }}>开始九步设计</Button>} /> :

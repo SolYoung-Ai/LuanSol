@@ -8,20 +8,6 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     allowedHosts: true,
-    // 本地开发代理：浏览器同源请求 /lunasol-ai/*，由 Vite 在服务端转发到云函数，
-    // 规避 localhost 不在云函数 CORS 白名单的问题。
-    proxy: {
-      '/lunasol-ai': {
-        target: 'https://solyoung-d4gpp1f7s4e075f6d-1499756427.ap-shanghai.app.tcloudbase.com',
-        changeOrigin: true,
-        configure: (proxy) => {
-          proxy.on('proxyReq', (proxyReq) => {
-            // 云函数 guard 只接受白名单 Origin，本地代理统一改写成正式站点 Origin
-            proxyReq.setHeader('Origin', 'https://luna.solyoung.top');
-          });
-        },
-      },
-    },
   },
   build: {
     target: 'es2020', outDir: 'dist', assetsInlineLimit: 0, sourcemap: false,
@@ -30,7 +16,7 @@ export default defineConfig({
     // 关闭后，动态页面仍按需在跳转时加载，只是少了「提前预取」，对体验影响极小，
     // 换来首屏只下载 index + react（three / jsPDF / jsZip / canvas 全部延迟到真正用到时）。
     modulePreload: false,
-    // three / CloudBase SDK 拆成独立 vendor chunk（长期缓存）；
+    // three / Supabase SDK 拆成独立 vendor chunk（长期缓存）；
     // 注意：jsPDF / JSZip 故意【不】放进 manualChunks —— 一旦成为「被多个动态页面共享的
     // 命名 chunk」，Vite 会把它强制提升进 entry 的静态预加载（import{_ as T}from vendor-pdf），
     // 反而让首屏拉起 358KB 的 PDF 库。它们已在 engine/export.ts 内改成「用时才动态 import」，
@@ -42,7 +28,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
-          if (id.includes('@cloudbase/')) return 'vendor-cloudbase';
+          if (id.includes('@supabase/')) return 'vendor-supabase';
           if (id.includes('/three/')) return 'vendor-three';
           if (id.includes('/html2canvas/') || id.includes('/dompurify/')) return 'vendor-canvas';
           if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'vendor-react';

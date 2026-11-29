@@ -22,7 +22,7 @@ import {
   CHAT_MODELS, FALLBACK_CHAT_MODEL, FREE_CHAT_MODEL, chatModel, costOfUsage, isPeakNow,
 } from '../src/cloud/chatModels';
 import { toastTone } from '../src/store';
-import { CLOUD, cloudConfigured, deepSeekReady } from '../src/cloud/config';
+import { SUPABASE, supabaseConfigured, deepSeekReady } from '../src/cloud/config';
 import { validateBarcode, encodeBarcode, decodeEan, verifyBarcode } from '../src/v3/barcode';
 import { DEFAULT_AI, aiEnabled, aiMode, aiStatusLabel } from '../src/engine/llm';
 import { AI_TASKS, TASK_FOR_STEP } from '../src/ai/tasks';
@@ -631,9 +631,13 @@ export async function runTests(): Promise<Result[]> {
     A(emailTarget('a@b') === null, '非法邮箱未被拦截');
     A(isEmail('a@b.com') && !isEmail('13800138000'), 'isEmail 判定错误');
     A(LOGIN_CONFIG.methods.sms === false, '控制台已关闭短信，前端配置未同步');
-    A(LOGIN_CONFIG.methods.emailCode === true && LOGIN_CONFIG.methods.password === true, '登录方式配置与控制台不一致');
+    A(LOGIN_CONFIG.methods.password === true, '邮箱 + 密码登录被误关');
+    // 2026-11-30：免费版未接 SMTP，默认邮件模板没有 6 位 token；Google provider 也未配置。
+    // 这两条入口必须是关闭的，否则就是「点了就失败」的假按钮。
+    A(LOGIN_CONFIG.methods.emailCode === false, '未接 SMTP 却开放了邮箱验证码入口');
+    A(LOGIN_CONFIG.methods.google === false, 'Google provider 未配置却开放了 Google 登录入口');
     A(LOGIN_CONFIG.register.mode === 'auto', '注册模式应为自动注册并登录');
-    return '邮箱验证码 + 配置镜像一致，短信入口为 0';
+    return '邮箱 + 密码可用，短信/邮箱验证码/Google 入口为 0';
   });
 
   await t('云同步键 · 行主键带账号，换账号不覆盖别人的行', () => {
@@ -650,9 +654,9 @@ export async function runTests(): Promise<Result[]> {
 
   await t('云配置 · 缺环境变量时不假装已接入云端', () => {
     // Node 测试环境没有 VITE_* 变量，必须诚实报告「未配置」而不是默认成功
-    A(cloudConfigured === false, '缺少环境变量时不应认为云服务已配置');
+    A(supabaseConfigured === false, '缺少环境变量时不应认为 Supabase 已配置');
+    A(SUPABASE.url === '' && SUPABASE.anonKey === '', '缺少环境变量时不应带入占位值');
     A(deepSeekReady === false, '缺少代理地址时不应认为 DeepSeek 已接入');
-    A(typeof CLOUD.region === 'string' && CLOUD.region.length > 0, '默认区域缺失');
     return '未配置状态如实上报';
   });
 

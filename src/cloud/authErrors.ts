@@ -2,7 +2,7 @@
  * 鉴权错误的「翻译层」：区分「用户该看到的」和「不该看到的」
  * ------------------------------------------------------------
  * 为什么需要这一层：
- *   CloudBase 的 Web SDK 在页面加载时会用本地 refresh token 自动恢复会话。
+ *   Supabase Auth 在页面加载时会用本地 refresh token 自动恢复会话（CloudBase 时代同样如此）。
  *   如果这个 token 已经被别的标签页/设备轮换过，恢复就会失败并返回英文
  *   内部错误，例如：
  *     invalid refresh token. for it may be has been refreshed by other process
@@ -41,11 +41,14 @@ export function isSessionNoise(message?: string | null): boolean {
 /** 常见 SDK 英文错误 → 用户能看懂的中文 / 英文。未命中的保持原文，不做臆测。 */
 const DICTIONARY: { test: RegExp; zh: string; en: string }[] = [
   { test: /invalid login credentials|invalid password|wrong password|password.*incorrect|incorrect.*password/i, zh: '账号或密码不正确，请检查后重试', en: 'Incorrect account or password — please check and try again' },
-  { test: /user already registered|already registered|email.*(already )?exists|duplicate/i, zh: '这个邮箱已经注册过了，可以直接用密码或验证码登录', en: 'This email is already registered — sign in with your password or a code instead' },
+  { test: /user already registered|already registered|email.*(already )?exists|duplicate/i, zh: '这个邮箱已经注册过了，直接用密码登录即可', en: 'This email is already registered — sign in with your password instead' },
   { test: /email not confirmed|not verified|unverified/i, zh: '邮箱还没有完成验证，请先完成邮箱验证', en: 'This email has not been verified yet — please verify it first' },
   { test: /rate limit|too many requests|too many attempts|too frequent/i, zh: '操作太频繁了，请稍等一分钟再试', en: 'Too many attempts — please wait a minute and try again' },
   { test: /invalid email|email.*(format|invalid)/i, zh: '邮箱格式不正确，请检查后重填', en: 'That email address is not valid — please check it and re-enter' },
-  { test: /user not found|no user|not exist/i, zh: '这个账号还没有注册，请先设置密码完成注册', en: 'This account does not exist yet — set a password to sign up first' },
+  { test: /user not found|no user|not exist|signups? not allowed/i, zh: '这个邮箱还没有注册，请先注册', en: 'This email is not registered yet — please sign up first' },
+  { test: /password should be at least|password.*too short|weak password/i, zh: '密码太短了，至少需要 6 位', en: 'That password is too short — use at least 6 characters' },
+  { test: /should be different from the old password|same password/i, zh: '新密码不能和当前密码相同', en: 'The new password must be different from the current one' },
+  { test: /email address not authorized|smtp/i, zh: '邮件服务未配置，暂时收不到邮件', en: 'Email delivery is not configured, so mail cannot be sent right now' },
   { test: /network|fetch failed|failed to fetch|timeout|timed out/i, zh: '网络连接失败，请检查网络后重试', en: 'Network connection failed — check your connection and try again' },
 ];
 

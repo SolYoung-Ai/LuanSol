@@ -1,5 +1,5 @@
 /* ============================================================
- * LunaSol 真实登录系统（CloudBase 国内站 / Web SDK v3）
+ * LunaSol 真实登录系统（Supabase Auth）
  * ------------------------------------------------------------
  *  - 会话判定只用 auth.getSession().data.session；
  *    不用已废弃的 getLoginState()/getUser() 冒充登录态。
@@ -13,10 +13,10 @@
  * ============================================================ */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi, type Err, type RawSession, type RawUser, type OtpCallback, type ReauthUpdate, type LinkVerifyCallback } from './sdk';
-import { CLOUD_SITE_URL, LOCAL_ONLY, cloudConfigured, cloudOriginSupported } from './config';
+import { CLOUD_SITE_URL, supabaseConfigured } from './config';
 import { humanizeAuthError, isSessionNoise } from './authErrors';
 import { currentLang, tl } from '../langStore';
-import { accountKey, emailTarget } from './keys';
+import { accountKey, emailTarget, isEmail } from './keys';
 import { NO_SMS_HINT, NO_SMS_HINT_EN } from './loginConfig';
 
 export { accountKey, emailTarget, isEmail, otpTarget } from './keys';
@@ -27,13 +27,7 @@ export interface AuthUser { id: string; label: string; account: string; avatarUr
  *  SDK 未就绪有两种完全不同的情况，不能都报「未配置环境」——那会把
  *  「域名不在白名单」说成「没配环境」，属于错误信息误导。 */
 function unavailable(action: string, actionEn: string): string {
-  if (!cloudConfigured) return tl(`尚未配置 CloudBase 环境，无法${action}`, `CloudBase is not configured, so ${actionEn} is unavailable`);
-  if (!cloudOriginSupported()) {
-    return tl(
-      `当前域名不在 CloudBase 安全域名白名单内，${action}请求会被浏览器拦截；请到正式站点${action}`,
-      `This domain is not in the CloudBase allowed-origin list, so ${actionEn} requests will be blocked by the browser. Please use the official site instead`,
-    );
-  }
+  if (!supabaseConfigured) return tl(`尚未配置 Supabase，无法${action}`, `Supabase is not configured, so ${actionEn} is unavailable`);
   return tl(`登录服务未就绪，无法${action}，请刷新页面重试`, `The sign-in service is not ready, so ${actionEn} is unavailable. Please refresh the page and try again`);
 }
 export type CodeKind = 'signup' | 'login';
@@ -57,8 +51,10 @@ interface AuthCtx {
   verifyCode: (token: string) => Promise<ActionResult>;
   cancelCode: () => void;
   signOut: () => Promise<ActionResult>;
-  /** 更新昵称 / 头像（真改 CloudBase user_metadata） */
+  /** 更新昵称 / 头像（真改 Supabase user_metadata） */
   updateProfile: (p: { nickName?: string; avatarUrl?: string }) => Promise<ActionResult>;
+  /** 改密：先用旧密码真实登录一次校验身份，再设置新密码（不依赖邮件验证码） */
+  changePassword: (oldPassword: string, newPassword: string) => Promise<ActionResult>;
   /** 改密第一步：向注册邮箱/手机发验证码（reauthenticate） */
   startPasswordChange: () => Promise<ActionResult>;
   /** 改密第二步：验证码 + 新密码完成设置 */
@@ -125,31 +121,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const linkVerifyRef = useRef<LinkVerifyCallback | null>(null);
   const [linkPending, setLinkPending] = useState<{ kind: 'email' | 'phone'; target: string } | null>(null);
   const [reauthPending, setReauthPending] = useState(false);
-  const configured = cloudConfigured;
-  const originOk = cloudOriginSupported();
+  const configured = supabaseConfigured;
+  const originOk = supabaseConfigured;
 
   const apply = useCallback((s: RawSession) => {
     setSession(s);
     setUser(toUser(s));
   }, []);
 
-  // 用户登录/登出时，自动同步 uid 到 AI 配置里，供云函数登录态校验用
   useEffect(() => {
-    try {
-      const KEY = 'lunasol.ai.v1';
-      const raw = localStorage.getItem(KEY);
-      const cfg = raw ? JSON.parse(raw) : {};
-      const uid = user?.id || '';
-      if (cfg.cloudbaseUid !== uid) {
-        cfg.cloudbaseUid = uid;
-        localStorage.setItem(KEY, JSON.stringify(cfg));
-      }
-    } catch { /* 隐私模式忽略 */ }
-  }, [user?.id]);
-
-  useEffect(() => {
-    /* 本地模式：不进登录态、不恢复会话、不订阅 auth 事件 —— 一个请求都不发 */
-    if (LOCAL_ONLY) { apply(null); setReady(true); return; }
+    /* 未配置 Supabase：不进登录态、不恢复会话、不订阅 auth 事件 */
+    if (!supabaseConfigured) { apply(null); setReady(true); return; }
     let alive = true;
     let unsubscribe: (() => void) | undefined;
     (async () => {
@@ -182,20 +164,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           unsubscribe = sub?.data?.subscription?.unsubscribe;
         } catch { /* 订阅失败不影响已取得的会话 */ }
       } catch (e) {
-        if (alive) setError(errorMessage(e, tl('无法连接 CloudBase 登录服务', 'Could not reach the CloudBase sign-in service')));
+        if (alive) setError(errorMessage(e, tl('无法连接 Supabase 登录服务', 'Could not reach the Supabase sign-in service')));
       } finally { if (alive) setReady(true); }
     })();
     return () => { alive = false; unsubscribe?.(); };
   }, [apply]);
 
   const signInWithPassword = useCallback(async (account: string, password: string): Promise<ActionResult> => {
-    // 先做本地校验并立即进入加载态，避免等待 SDK 动态下载期间按钮无反馈
-    if (!account.trim() || !password) return { ok: false, message: tl('请填写账号与密码', 'Enter your account and password') };
+    // Supabase 的账号体系只有邮箱；先做本地校验并立即进入加载态，避免按钮无反馈
+    const email = account.trim();
+    if (!email || !password) return { ok: false, message: tl('请填写邮箱与密码', 'Enter your email and password') };
+    if (!isEmail(email)) return { ok: false, message: tl('请使用邮箱地址登录', 'Sign in with an email address') };
     setBusy(true); setError(null);
     try {
       const auth = await authApi();
       if (!auth) { const m = unavailable('登录', 'sign in'); setError(m); return { ok: false, message: m }; }
-      const r = await auth.signInWithPassword({ ...accountKey(account), password });
+      const r = await auth.signInWithPassword({ email, password });
       if (r.error) { const m = r.error.message || tl('登录失败', 'Sign-in failed'); setError(m); return { ok: false, message: m }; }
       if (!r.data?.session) { const m = tl('登录服务未返回会话，请重试', 'The sign-in service did not return a session — please try again'); setError(m); return { ok: false, message: m }; }
       apply(r.data.session);
@@ -215,6 +199,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const r = await auth.signUp({ ...t.key, password });
       if (r.error) { const m = r.error.message || tl('注册失败', 'Sign-up failed'); setError(m); return { ok: false, message: m }; }
+      // Supabase 关闭“确认邮箱”时，signUp 直接带回会话：不再走验证码，直接登录
+      if (r.data?.session) {
+        apply(r.data.session);
+        return { ok: true, message: tl('账号已创建并登录', 'Account created — you are signed in') };
+      }
       if (!r.data?.verifyOtp) { const m = tl('注册服务未返回验证码校验入口', 'The sign-up service did not open code verification'); setError(m); return { ok: false, message: m }; }
       verifyRef.current = r.data.verifyOtp;
       setPending({ kind: 'signup', target: t.key.email });
@@ -277,7 +266,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setBusy(true); setError(null);
     try {
       // 回跳地址固定用正式站点：Google 那边登记的是一个确定的字符串，
-      // 若按当前访问域名生成，用户从 tcloudbaseapp 测试域名进来就会再撞一次
+      // 若按当前访问域名生成，从其他镜像域名进来就会再撞一次
       // redirect_uri_mismatch。本机开发仍用本机地址。
       const isLocal = typeof window !== 'undefined'
         && /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(window.location.hostname);
@@ -296,7 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (url) window.location.assign(url);
       return { ok: true, message: tl(`正在跳转到${labelZh}授权…`, `Redirecting to ${labelEn}…`) };
     } catch (e) {
-      const m = errorMessage(e, tl(`${labelZh}发起失败，请确认已在 CloudBase 控制台启用该登录方式`, `Could not start ${labelEn} — make sure it is enabled in the CloudBase console`));
+      const m = errorMessage(e, tl(`${labelZh}发起失败，请确认已在 Supabase 控制台启用该登录方式`, `Could not start ${labelEn} — make sure it is enabled in Supabase`));
       setError(m); return { ok: false, message: m };
     } finally { setBusy(false); }
   }, []);
@@ -332,6 +321,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, message: tl('资料已保存', 'Profile saved') };
     } catch (e) { return { ok: false, message: errorMessage(e, tl('更新失败', 'Update failed')) }; } finally { setBusy(false); }
   }, [apply, session]);
+
+  /** 改密：先校验旧密码（真实 signInWithPassword），再更新密码。
+   *  Supabase 没有「重新认证」接口，旧密码校验等价于一次重新登录。 */
+  const changePassword = useCallback(async (oldPassword: string, newPassword: string): Promise<ActionResult> => {
+    if (!oldPassword) return { ok: false, message: tl('请输入当前密码', 'Enter your current password') };
+    if (newPassword.length < 8) return { ok: false, message: tl('新密码至少 8 位', 'New passwords must be at least 8 characters') };
+    if (oldPassword === newPassword) return { ok: false, message: tl('新密码不能与当前密码相同', 'The new password must be different') };
+    const auth = await authApi();
+    if (!auth?.resetPasswordForOld) return { ok: false, message: unavailable('修改密码', 'change your password') };
+    setBusy(true); setError(null);
+    try {
+      const r = await auth.resetPasswordForOld({ old_password: oldPassword, new_password: newPassword });
+      if (r.error) { const m = r.error.message || tl('修改失败', 'Could not change the password'); setError(m); return { ok: false, message: m }; }
+      if (r.data?.session) apply(r.data.session);
+      else { const g = await auth.getSession?.(); if (g?.data?.session) apply(g.data.session); }
+      return { ok: true, message: tl('密码已更新', 'Password updated') };
+    } catch (e) {
+      return { ok: false, message: errorMessage(e, tl('修改失败', 'Could not change the password')) };
+    } finally { setBusy(false); }
+  }, [apply]);
 
   // 改密第一步：向注册邮箱发送身份验证码（reauthenticate）
   const startPasswordChange = useCallback(async (): Promise<ActionResult> => {
@@ -428,9 +437,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthCtx>(() => ({
     ready, configured, originOk, user, session, pending, busy, error: visibleError, linkPending, reauthPending,
     signInWithPassword, startSignup, startCodeLogin, signInWithWechat, signInWithGoogle, verifyCode, cancelCode, signOut,
-    updateProfile, startPasswordChange, confirmPasswordChange, cancelPasswordChange, startLink, verifyLink, cancelLink, refreshUser,
+    updateProfile, changePassword, startPasswordChange, confirmPasswordChange, cancelPasswordChange, startLink, verifyLink, cancelLink, refreshUser,
     clearError: () => setError(null),
-  }), [ready, configured, originOk, user, session, pending, busy, visibleError, linkPending, reauthPending, signInWithPassword, startSignup, startCodeLogin, signInWithWechat, signInWithGoogle, verifyCode, cancelCode, signOut, updateProfile, startPasswordChange, confirmPasswordChange, cancelPasswordChange, startLink, verifyLink, cancelLink, refreshUser]);
+  }), [ready, configured, originOk, user, session, pending, busy, visibleError, linkPending, reauthPending, signInWithPassword, startSignup, startCodeLogin, signInWithWechat, signInWithGoogle, verifyCode, cancelCode, signOut, updateProfile, changePassword, startPasswordChange, confirmPasswordChange, cancelPasswordChange, startLink, verifyLink, cancelLink, refreshUser]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

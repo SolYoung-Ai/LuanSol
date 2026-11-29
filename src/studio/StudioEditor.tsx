@@ -145,7 +145,7 @@ function Workbench() {
         <em>{t('包装工作台', 'Workbench')}</em></div>
 
       <div className="st-wb-right">
-        {!!uid && (cloudErr
+        {CLOUD_SYNC && !!uid && (cloudErr
           ? <button className="st-wb-retry" onClick={() => void loadCloud()}>
               {t('云端没连上 · 重试', 'Cloud offline — retry')}
             </button>
@@ -190,8 +190,8 @@ function Workbench() {
             <div><b>{uid ? (sub.usedLeft ?? '—') : '—'}</b><span>{t('积分', 'credits')}</span></div>
           </div>
 
-          <p className="st-wb-note">{t('需求与设计按账号保存，换设备登录同一账号就能接着改。',
-            'Briefs and canvases are saved per account — sign in anywhere to continue.')}</p>
+          <p className="st-wb-note">{t('需求与设计保存在这台设备的浏览器里；登录只用于识别账号，不会上传设计稿。',
+            'Briefs and canvases stay in this browser. Signing in only identifies your account; nothing is uploaded.')}</p>
         </aside>
 
         <section className="st-wb-list">

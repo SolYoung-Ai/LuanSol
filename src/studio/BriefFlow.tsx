@@ -153,8 +153,8 @@ ${JSON.stringify({ written: br.written, selected: br.selected, ai: br.ai, pendin
     return <div className="st-ed">
       <div className="st-ed-gate">
         <h1>{t('登录后才能打开这个设计', 'Sign in to open this design')}</h1>
-        <p>{t('设计按账号存档，登录后就能接着填，换设备也一样。',
-          'Designs are stored per account — sign in and this brief picks up where it stopped.')}</p>
+        <p>{t('设计保存在这台设备的浏览器里；登录只用于识别账号，不会上传草稿。',
+          'This brief stays in this browser; signing in only identifies your account and never uploads it.')}</p>
         <div className="st-ed-gate-actions">
           <button className="st-btn st-btn-dark" onClick={() => go(`/login?next=${encodeURIComponent(`/studio?id=${id}`)}`)}>
             {t('去登录', 'Sign in')}<span aria-hidden>→</span>

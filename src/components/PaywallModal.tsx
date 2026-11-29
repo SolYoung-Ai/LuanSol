@@ -46,7 +46,7 @@ export function PaywallModal({ open, reason, need = 'credits', onClose, onLogin 
         <span>{t('积分包：1000 / 2100 / 3500 三档，永久有效', 'Credit packs: 1000 / 2100 / 3500, never expire')}</span>
       </div>
       <p className="modal-p">
-        {t('LunaSol 只用一个数字计量：积分余额。AI 生图按档位扣分，内置设计引擎、编辑、3D 预览、印前检查、印刷级导出与云端同步都不额外收费，也不扣积分。', 'LunaSol uses one number: your credit balance. AI image generation spends credits per tier. The built-in design engine, editor, 3D preview, prepress checks, print-grade export and cloud sync are all included and spend no credits.')}
+        {t('LunaSol 只用一个数字计量：积分余额。AI 生图按档位扣分，内置设计引擎、编辑、3D 预览、印前检查、印刷级导出都不额外收费，也不扣积分。', 'LunaSol uses one number: your credit balance. AI image generation spends credits per tier. The built-in design engine, editor, 3D preview, prepress checks and print-grade export are included and spend no credits.')}
       </p>
       <Notice tone="info">{t('积分用完后，AI 建议会回退为内置设计引擎的结果，并如实标注「未调用 AI」。', 'When you run out of credits, AI suggestions fall back to the built-in engine and are labelled “AI not called”.')}</Notice>
       <div className="modal-buttons">

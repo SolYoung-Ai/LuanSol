@@ -8,20 +8,20 @@
  * 云端项目列表不在这里重复：工作台已经是项目的唯一入口，
  * 两处各放一份列表只会让「取回 / 删除」出现两套口径。
  *
- * 所有写操作仍是真实 CloudBase 接口，且改密强制二次身份验证：
- *  - 改密：先向注册邮箱发验证码（reauthenticate），再「验证码 + 新密码」提交。
- *  - 换绑：向新邮箱发验证码，校验通过后生效。
- *  - 短信验证码已在控制台关闭（成本约 0.05 元/条），不提供绑定手机入口。
+ * 所有写操作都走真实的 Supabase Auth：
+ *  - 改密：先用「当前密码」真实登录一次校验身份，再设置新密码。
+ *  - 资料：昵称 / 头像写进 Supabase user_metadata，换设备登录也能看到。
+ *  - 生日：Supabase Auth 没有这个字段，按 uid 存在本机。
+ *  - 换绑邮箱：需要 SMTP 发确认邮件，当前未开通，面板如实说明、不给假入口。
  * 失败原样展示服务端消息，不做假入口。
  * ============================================================ */
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store';
 import { Notice, go } from '../ui';
 import { useLang } from '../i18n';
-import { useAuth } from '../cloud/auth';
-import { useProfile } from '../cloud/profile';
+import { useAuth, getBirthday, setBirthday } from '../cloud/auth';
 import { useSubscription } from '../cloud/subscription';
-import { cloudConfigured, cloudOriginSupported, CLOUD_SITE_URL } from '../cloud/config';
+import { supabaseConfigured } from '../cloud/config';
 import { Icon, type IconName } from '../components/icons';
 
 /** Creem 的客户自助门户：用购买时的邮箱登录即可查订单、下载发票、取消续费。
@@ -38,7 +38,6 @@ function Ico({ name }: { name: IconName }) {
 
 export default function Account() {
   const a = useAuth();
-  const profile = useProfile();
   const sub = useSubscription();
   const { setToast } = useApp();
   const { lang, t } = useLang();
@@ -53,13 +52,9 @@ export default function Account() {
   const avatarFileRef = useRef<HTMLInputElement>(null);
 
   /* ---- 改密（验证码 + 新密码 + 确认） ---- */
-  const [pwdNonce, setPwdNonce] = useState('');
+  const [pwdOld, setPwdOld] = useState('');
   const [pwdNew, setPwdNew] = useState('');
   const [pwdConfirm, setPwdConfirm] = useState('');
-
-  /* ---- 绑定 / 换绑：短信已停用，只允许邮箱 ---- */
-  const [linkTarget, setLinkTarget] = useState('');
-  const [linkCode, setLinkCode] = useState('');
 
   const onPickAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -86,19 +81,18 @@ export default function Account() {
   useEffect(() => {
     if (!a.user) return;
     setNick(a.user.label === a.user.id ? '' : a.user.label);
-    setAvatar(profile.profile?.avatar_url || a.user.avatarUrl || '');
-    setBirthdayLocal(profile.profile?.birthday || '');
-  }, [a.user?.id, a.user?.label, a.user?.avatarUrl, profile.profile?.avatar_url, profile.profile?.birthday]);
+    setAvatar(a.user.avatarUrl || '');
+    setBirthdayLocal(getBirthday(a.user.id));
+  }, [a.user?.id, a.user?.label, a.user?.avatarUrl]);
 
   const saveProfile = async () => {
     if (!a.user) return;
     setSaving(true);
     try {
-      await profile.updateAvatar(avatar.trim());
-      await profile.updateBirthday(birthday);
-      const r = await a.updateProfile({ nickName: nick.trim() || undefined });
+      const r = await a.updateProfile({ nickName: nick.trim() || undefined, avatarUrl: avatar.trim() });
       if (!r.ok) { setToast(r.message); return; }
-      setToast(t('个人资料已保存（云端同步）', 'Profile saved and synced to the cloud.'));
+      setBirthday(a.user.id, birthday);
+      setToast(t('个人资料已保存', 'Profile saved.'));
     } catch (e) {
       setToast(t('保存失败：', 'Save failed: ') + ((e as Error).message || t('未知错误', 'unknown error')));
     } finally {
@@ -106,24 +100,11 @@ export default function Account() {
     }
   };
 
-  const startPwd = async () => {
-    const r = await a.startPasswordChange();
-    setToast(r.message);
-  };
   const submitPwd = async () => {
     if (pwdNew !== pwdConfirm) { setToast(t('两次输入的新密码不一致', 'The two new passwords do not match.')); return; }
-    const r = await a.confirmPasswordChange(pwdNonce, pwdNew);
+    const r = await a.changePassword(pwdOld, pwdNew);
     setToast(r.message);
-    if (r.ok) { setPwdNonce(''); setPwdNew(''); setPwdConfirm(''); }
-  };
-  const sendLinkCode = async () => {
-    const r = await a.startLink('email', linkTarget);
-    setToast(r.message);
-  };
-  const submitLink = async () => {
-    const r = await a.verifyLink(linkCode);
-    setToast(r.message);
-    if (r.ok) { setLinkTarget(''); setLinkCode(''); }
+    if (r.ok) { setPwdOld(''); setPwdNew(''); setPwdConfirm(''); }
   };
 
   const avatarUrl = avatar.trim();
@@ -140,15 +121,8 @@ export default function Account() {
       <p>{t('资料、密码与邮箱，都在这里。', 'Profile, password and email — all in one place.')}</p>
     </header>
 
-    {!cloudConfigured && <Notice tone="warn">
-      {t('未配置 CloudBase 环境变量，登录与云同步不可用。', 'CloudBase environment variables are missing, so sign-in and cloud sync are unavailable.')}
-    </Notice>}
-    {cloudConfigured && !cloudOriginSupported() && <Notice tone="warn">
-      {t('当前是 GitHub Pages 镜像域名，CloudBase 认证接口只对白名单来源放行。',
-        'This is the GitHub Pages mirror domain; the CloudBase auth API only allows whitelisted origins.')}
-      <a className="inline-link" href={CLOUD_SITE_URL} target="_blank" rel="noreferrer">
-        {t('去正式站点操作 →', 'Use the main site →')}
-      </a>
+    {!supabaseConfigured && <Notice tone="warn">
+      {t('未配置 Supabase 公开参数，登录不可用。', 'Supabase public credentials are missing, so sign-in is unavailable.')}
     </Notice>}
 
     {!a.user ? (
@@ -170,8 +144,8 @@ export default function Account() {
             : <span>{initial}</span>}
         </div>
         <div className="ag-identity-text">
-          <strong>{a.user.label}</strong>
-          <span>{a.user.account || t('本地账号', 'Local account')}</span>
+          <strong>{a.user.label.includes('@') ? t('未设置昵称', 'No nickname yet') : a.user.label}</strong>
+          <span>{a.user.email || a.user.account || t('本地账号', 'Local account')}</span>
         </div>
         <span className="ag-pill">{t('已登录', 'Signed in')}</span>
       </section>
@@ -219,8 +193,8 @@ export default function Account() {
           <Ico name="badge" />
           <span className="ag-row-main">
             <strong>{t('积分余额', 'Credit balance')}</strong>
-            <small>{t('AI 生图按档位扣积分；对话、编辑、印刷级导出与云端同步都不额外收费',
-              'AI image generation spends credits per tier; chat, editing, print-grade export and cloud sync are all included')}</small>
+            <small>{t('AI 生图按档位扣积分；对话、编辑与印刷级导出都不额外收费',
+              'AI image generation spends credits per tier; chat, editing and print-grade export are included')}</small>
           </span>
           <span className="ag-value">{sub.usedLeft ?? '—'}</span>
         </div>
@@ -253,9 +227,9 @@ export default function Account() {
         <div className="ag-row ag-row-static">
           <Ico name="shield" />
           <span className="ag-row-main">
-            <strong>{t('登录账号', 'Sign-in account')}</strong><small>{a.user.account || '—'}</small>
+            <strong>{t('登录账号', 'Sign-in account')}</strong><small>{t('邮箱', 'Email')}</small>
           </span>
-          <span className="ag-value">{a.user.email ? t('邮箱已验证', 'Email verified') : t('邮箱未绑定', 'No email')}</span>
+          <span className="ag-value">{a.user.email || t('无邮箱', 'No email')}</span>
         </div>
         {a.user.phone && <div className="ag-row ag-row-static">
           <Ico name="message" />
@@ -270,45 +244,31 @@ export default function Account() {
           <Ico name="key" />
           <span className="ag-row-main">
             <strong>{t('登录密码', 'Password')}</strong>
-            <small>{t('修改前先验证注册邮箱', 'Verify your registered email first')}</small>
+            <small>{t('用当前密码验证后设置新密码', 'Verify with your current password')}</small>
           </span>
           <Icon name="chevronRight" size={16} className="ag-chev" />
         </button>
         {panel === 'password' && <div className="ag-panel">
-          {!a.reauthPending ? <>
-            <p className="ag-hint">
-              {t('设置或修改密码前，需要先验证注册邮箱。点下方按钮后，验证码会发送到已绑定的邮箱。',
-                'Before setting or changing a password you must verify your registered email. The code is sent to the address on file.')}
-            </p>
-            <div className="ag-actions">
-              <button className="ag-btn" onClick={() => void startPwd()} disabled={a.busy}>
-                {a.busy ? t('发送中…', 'Sending…') : t('验证身份并设置密码', 'Verify and set password')}
-              </button>
-            </div>
-          </> : <>
-            <p className="ag-hint">
-              {t('身份验证码已发送到注册邮箱，请填写验证码并设置新密码。',
-                'A verification code was sent to your registered email. Enter it and choose a new password.')}
-            </p>
-            <div className="ag-fields ag-fields-single">
-              <label className="ag-field"><span>{t('身份验证码', 'Verification code')}</span>
-                <input inputMode="numeric" autoComplete="one-time-code" value={pwdNonce}
-                  onChange={(e) => setPwdNonce(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                  placeholder={t('6 位数字', '6 digits')} /></label>
-              <label className="ag-field"><span>{t('新密码', 'New password')}</span>
-                <input type="password" value={pwdNew} onChange={(e) => setPwdNew(e.target.value)}
-                  autoComplete="new-password" placeholder={t('至少 8 位', 'At least 8 characters')} /></label>
-              <label className="ag-field"><span>{t('确认新密码', 'Confirm new password')}</span>
-                <input type="password" value={pwdConfirm} onChange={(e) => setPwdConfirm(e.target.value)}
-                  autoComplete="new-password" /></label>
-            </div>
-            <div className="ag-actions">
-              <button className="ag-btn" onClick={() => void submitPwd()} disabled={a.busy || !pwdNonce || !pwdNew}>
-                {a.busy ? t('提交中…', 'Submitting…') : t('确认修改', 'Confirm change')}
-              </button>
-              <button className="ag-btn-quiet" onClick={a.cancelPasswordChange}>{t('取消', 'Cancel')}</button>
-            </div>
-          </>}
+          <p className="ag-hint">
+            {t('输入当前密码验证身份，再设置新密码。当前密码不正确时不会改密。',
+              'Enter your current password to confirm it is you, then choose a new one.')}
+          </p>
+          <div className="ag-fields ag-fields-single">
+            <label className="ag-field"><span>{t('当前密码', 'Current password')}</span>
+              <input type="password" autoComplete="current-password" value={pwdOld}
+                onChange={(e) => setPwdOld(e.target.value)} /></label>
+            <label className="ag-field"><span>{t('新密码', 'New password')}</span>
+              <input type="password" value={pwdNew} onChange={(e) => setPwdNew(e.target.value)}
+                autoComplete="new-password" placeholder={t('至少 8 位', 'At least 8 characters')} /></label>
+            <label className="ag-field"><span>{t('确认新密码', 'Confirm new password')}</span>
+              <input type="password" value={pwdConfirm} onChange={(e) => setPwdConfirm(e.target.value)}
+                autoComplete="new-password" /></label>
+          </div>
+          <div className="ag-actions">
+            <button className="ag-btn" onClick={() => void submitPwd()} disabled={a.busy || !pwdOld || !pwdNew}>
+              {a.busy ? t('提交中…', 'Submitting…') : t('确认修改', 'Confirm change')}
+            </button>
+          </div>
         </div>}
 
         <button className={`ag-row ${panel === 'email' ? 'open' : ''}`} onClick={() => toggle('email')}>
@@ -320,38 +280,13 @@ export default function Account() {
           <Icon name="chevronRight" size={16} className="ag-chev" />
         </button>
         {panel === 'email' && <div className="ag-panel">
-          {!a.linkPending ? <>
-            <div className="ag-fields ag-fields-single">
-              <label className="ag-field"><span>{t('新邮箱地址', 'New email address')}</span>
-                <input value={linkTarget} onChange={(e) => setLinkTarget(e.target.value)}
-                  inputMode="email" type="email" autoComplete="email" placeholder="you@example.com" /></label>
-            </div>
-            <p className="ag-hint">
-              {t('短信验证码已停用，暂不提供手机号绑定；已绑定的手机号仍可用于密码登录。',
-                'SMS codes are disabled, so phone binding is unavailable; an existing phone number can still be used to sign in with a password.')}
-            </p>
-            <div className="ag-actions">
-              <button className="ag-btn" onClick={() => void sendLinkCode()} disabled={a.busy || !linkTarget.trim()}>
-                {a.busy ? t('发送中…', 'Sending…') : t('发送验证码', 'Send code')}
-              </button>
-            </div>
-          </> : <>
-            <p className="ag-hint">
-              {t('验证码已发送到', 'Code sent to')} <strong>{a.linkPending.target}</strong>.
-            </p>
-            <div className="ag-fields ag-fields-single">
-              <label className="ag-field"><span>{t('验证码', 'Code')}</span>
-                <input inputMode="numeric" value={linkCode}
-                  onChange={(e) => setLinkCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                  placeholder={t('6 位数字', '6 digits')} /></label>
-            </div>
-            <div className="ag-actions">
-              <button className="ag-btn" onClick={() => void submitLink()} disabled={a.busy || linkCode.length < 4}>
-                {a.busy ? t('校验中…', 'Verifying…') : t('完成绑定', 'Complete binding')}
-              </button>
-              <button className="ag-btn-quiet" onClick={a.cancelLink}>{t('取消', 'Cancel')}</button>
-            </div>
-          </>}
+          <p className="ag-hint">
+            {t('当前邮箱：', 'Current email: ')}<strong>{a.user.email || t('未绑定', 'none')}</strong>
+          </p>
+          <p className="ag-hint">
+            {t('换绑邮箱需要向新地址发送确认邮件；Supabase 的邮件服务（SMTP）尚未接入，所以这里暂不开放，避免出现点了没反应的假入口。',
+              'Changing your email needs a confirmation email; SMTP is not connected yet, so this is disabled rather than shown as a fake button.')}
+          </p>
         </div>}
       </section>
 

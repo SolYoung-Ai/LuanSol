@@ -180,7 +180,7 @@ export default function Product() {
             <ul>
               <li>{t('图层显示、锁定、排序、重命名', 'Show, lock, reorder and rename layers')}</li>
               <li>{t('文字 / 图片 / 图形各自的属性面板', 'Dedicated panels for text, image and shape')}</li>
-              <li>{t('自动保存到账号，换设备继续', 'Autosaved to your account, continue anywhere')}</li>
+              <li>{t('自动保存在本机浏览器', 'Autosaved in this browser')}</li>
             </ul>
           </div>
           <div className="mk-feature-visual"><EditorVisual /><p className="mk-visual-note">WORKSPACE LAYOUT · 界面示意</p></div>

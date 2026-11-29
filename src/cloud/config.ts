@@ -1,53 +1,50 @@
 /* ============================================================
- * LunaSol × CloudBase 国内站：公开配置
+ * LunaSol 公开配置（2026-11-30）
  * ------------------------------------------------------------
- * 这里的值全部是可以随前端代码一起发布的公开参数：
- *   - envId / region / publishableKey：CloudBase Web SDK 初始化所需；
- *   - aiBaseUrl / aiToken：自建后台代理的网关地址与访问令牌。
- * 厂商模型密钥（DEEPSEEK_API_KEY）只在云函数环境变量里，绝不出现在这里。
+ * 后端已从 CloudBase 换成 Supabase（仅用 Auth，不建业务表）：
+ *   - SUPABASE.url / anonKey：可随前端发布的公开参数，
+ *     真正的权限由 Supabase 的 RLS 与会话令牌控制；
+ *   - 不要在这里放 service_role key、数据库密码或任何后端密钥。
+ *
+ * 数据库、积分、云同步仍然关闭：项目与对话只存本机。
+ * 登录态是真实的（Supabase Auth），但登录不改变数据存在哪里。
  * ============================================================ */
 /** Node 测试环境没有 import.meta.env，这里做一次兜底，避免测试挂掉 */
 const env: Record<string, string> =
   ((import.meta as unknown as { env?: Record<string, string> }).env) || {};
 
+export const SUPABASE = {
+  url: (env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+  anonKey: (env.VITE_SUPABASE_ANON_KEY || '').trim(),
+} as const;
+
+/** Supabase 认证是否可用：两个公开值齐全即视为已配置 */
+export const supabaseConfigured = Boolean(SUPABASE.url && SUPABASE.anonKey);
+
+/** 旧 CloudBase 配置只剩 AI 代理地址（当前为空，BYOK 直连厂商时不使用）。 */
 export const CLOUD = {
-  envId: (env.VITE_CLOUDBASE_ENV_ID || '').trim(),
-  region: (env.VITE_CLOUDBASE_REGION || 'ap-shanghai').trim(),
-  publishableKey: (env.VITE_CLOUDBASE_PUBLISHABLE_KEY || '').trim(),
-  // 本地 dev 走 Vite 代理（相对路径，规避 CORS）；生产构建用完整云函数地址。
+  // 本地 dev 走 Vite 代理（相对路径，规避 CORS）；生产构建用完整网关地址。
   aiBaseUrl: env.DEV
     ? '/lunasol-ai'
     : (env.VITE_LUNASOL_AI_BASE_URL || '').trim().replace(/\/+$/, ''),
   aiToken: (env.VITE_LUNASOL_AI_TOKEN || '').trim(),
 } as const;
 
-/** 只有三个值齐全才初始化 SDK；缺配置时保持本地优先，不假装已连上云。 */
-export const cloudConfigured = Boolean(CLOUD.envId && CLOUD.publishableKey && CLOUD.region);
-
 /** 云同步开关（2026-11-26）。
  *  false = 设计稿与对话只存本机（localStorage），完全不读写云端；
- *  登录态与 AI 调用不受影响 —— 它们各自走 auth / 云函数，跟这条链路无关。
- *  代码全部保留，把这里改回 true 即可原样恢复，调用点一行都不用动。 */
+ *  登录态与 AI 调用不受影响 —— 它们各自走 Supabase Auth / 用户自己的 Key。 */
 export const CLOUD_SYNC = false;
 
-/** 本地模式（2026-11-28）：LunaSol 现在是「纯静态工具 + 自带 AI Key」。
- *  开启后前端不再向后端发任何请求：
- *    - 不进登录态，不恢复会话，不查余额、不查资料、不拉聊天记录
- *    - 积分闸门关闭（AI 费用由用户自己的 Key 承担）
- *    - 工作台、Luna、设置页全部照常可用
- *  与 SolHub 同一种形态：只有静态托管，零后端。
- *  改回 false 即恢复完整账号体系（登录 + 积分 + 云同步），无需改任何调用点。 */
+/** 本地数据模式（2026-11-28）：LunaSol 现在是「纯静态工具 + 自带 AI Key」。
+ *  数据库、积分、聊天同步一律不发请求；登录（Supabase Auth）不受此开关影响。 */
 export const LOCAL_ONLY = true;
 
-/** 正式站点（CloudBase 国内站静态托管，已绑定自定义域名 luna.solyoung.top）。该域名已在
- *  CloudBase Web 安全域名白名单内，所以在这里登录与云同步都可用，且没有默认测试域名的
- *  「风险提醒」页。 */
+/** 正式站点（GitHub Pages 自定义域名 luna.solyoung.top）。OAuth 回跳与邮件链接都指到这里。 */
 export const CLOUD_SITE_URL = 'https://luna.solyoung.top/';
 
-/** 是否允许走登录 / 云同步。
- *  2026-11-28 起云服务已停用（sdk.ts 返回 null），这个判定恒为 false，
- *  留着只是为了不改动各处调用点。原来按域名白名单判断的逻辑已删除 ——
- *  产物里不再出现任何腾讯云域名。 */
+/** 数据库 / 云同步是否可用。
+ *  2026-11-30 起只接了 Supabase Auth，没有建任何业务表，所以这里恒为 false ——
+ *  调用点据此走本地分支，不会因为「登录了」就去查余额或拉聊天记录。 */
 export function cloudOriginSupported(): boolean {
   return false;
 }

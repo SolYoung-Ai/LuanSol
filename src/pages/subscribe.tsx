@@ -5,7 +5,7 @@
  *  - 新注册送 PRICING.freeTrialUses 积分，每日签到 +10，积分永久有效
  *  - 对话免费；AI 生图按档位扣分，具体数字以 src/cloud/models.ts 为准
  *  - 积分包在线购买（Creem），或微信人工 / 兑换码
- *  - 登录后全部能力开放，印刷级导出、云端同步、历史版本都不额外收费
+ *  - 印刷级导出与历史版本不额外收积分（云同步当前关闭，不上传作品）
  * 视觉：与账户信息页同一套玻璃材质，靠圆角与间距分组，不画分割线。
  * ============================================================ */
 import React, { useState, useEffect, useRef } from 'react';
@@ -261,8 +261,8 @@ export default function Credits() {
           <span className="gl-pill gl-pill-accent">{t('对话不扣积分', 'Chat costs no credits')}</span>
         </div>
         <p className="gl-note" style={{ marginTop: 10 }}>
-          {t('积分来自注册赠送、每日签到、兑换码和单独购买的积分包；只有 AI 生图会消耗积分，扣费以实际成功返回的图为准，失败不扣。编辑、3D 预览、印前检查、印刷级导出与云端同步都不额外收费。',
-            'Credits come from the sign-up gift, daily check-ins, redeem codes and separately purchased packs. Only AI image generation spends them, and you are charged only for images that actually come back. Editing, 3D preview, prepress checks, print-grade export and cloud sync are all included.')}
+          {t('积分来自注册赠送、每日签到、兑换码和单独购买的积分包；只有 AI 生图会消耗积分，扣费以实际成功返回的图为准，失败不扣。编辑、3D 预览、印前检查与印刷级导出都不额外收费。',
+            'Credits come from the sign-up gift, daily check-ins, redeem codes and separately purchased packs. Only AI image generation spends them, and you are charged only for images that actually come back. Editing, 3D preview, prepress checks and print-grade export are all included.')}
         </p>
 
         {logsOpen && <div className="gl-logs">

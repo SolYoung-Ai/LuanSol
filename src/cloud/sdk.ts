@@ -1,24 +1,17 @@
 /* ============================================================
- * 云服务客户端：已停用（2026-11-28）
+ * 云服务客户端（2026-11-30）
  * ------------------------------------------------------------
- * LunaSol 已退出 CloudBase，改为纯静态站点 + BYOK：
- *   - 数据库、登录、积分、云同步全部不再使用
- *   - AI 由用户在设置页填自己的 Key，浏览器直连厂商
+ * 登录已从 CloudBase 换成 Supabase：
+ *   - authApi() 返回 supabaseAuth.ts 里的真实适配器；
+ *   - 数据库 / 云同步仍然关闭（db() 返回 null，sdkUsable() 恒 false），
+ *     项目、对话、积分全部只在本机，不发任何请求。
  *
- * 这个文件保留**空实现**，不是删掉调用点 —— 十几处业务代码
- * （subscription / projects / chats / profile …）都从这里取
- * db / authApi / ensureApp，返回 null 就让它们各自走
- * 「未配置云服务」的分支，不发任何请求。
- *
- * 关键：不再 import @cloudbase/js-sdk。构建产物里不会有
- * 腾讯云 SDK 的任何字节，也不会有任何腾讯云域名。
- *
- * 要恢复账号体系：把下面 ensureApp 里的实现换回 git 历史
- * 中 10ae988 之前的版本，并在 .env 填回 envId / key 即可。
+ * 这个文件保留 CloudAuthApi 的类型契约，auth.tsx 十几处调用
+ * 都按这里的形状工作，换后端只需要换适配器。
  * ============================================================ */
-import { CLOUD } from './config';
+import { createSupabaseAuth } from './supabaseAuth';
 
-/** 恒为 false：云服务已停用，所有调用点据此走本地分支 */
+/** 恒为 false：只接了 Supabase Auth，没有业务数据库，调用点据此走本地分支 */
 export function sdkUsable(): boolean {
   return false;
 }
@@ -70,7 +63,7 @@ export interface CloudAuthApi {
 }
 
 export async function authApi(): Promise<CloudAuthApi | null> {
-  return null;   // 云服务已停用
+  return createSupabaseAuth();
 }
 
 /** 云函数服务端扣费用的用户令牌；拿不到就返回空，由云函数拒绝扣费。 */

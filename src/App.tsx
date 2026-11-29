@@ -6,7 +6,7 @@ import { SubscriptionProvider } from './cloud/subscription';
 import { ProfileProvider } from './cloud/profile';
 import { ChatStoreProvider } from './cloud/useChatStore';
 import { CloudSyncProvider } from './cloud/useCloudSync';
-import { cloudConfigured } from './cloud/config';
+import { CLOUD_SYNC } from './cloud/config';
 import { LunaLoader } from './components/LunaLoader';
 import SiteNav from './site/SiteNav';
 import SiteFooter from './site/SiteFooter';
@@ -270,7 +270,7 @@ export default function App() {
             </>}
 
             {toast && <div className={`toast ${toastTone(toast)}`} onClick={() => setToast(null)}><span aria-hidden>{toastTone(toast) === 'warn' ? '!' : '✓'}</span>{toast}</div>}
-            {!cloudConfigured && <span className="cloud-off-flag" aria-hidden>{t('本地模式', 'Local mode')}</span>}
+            {!CLOUD_SYNC && <span className="cloud-off-flag" aria-hidden>{t('本地模式', 'Local mode')}</span>}
           </div>
         </ChatStoreProvider>
       </ProfileProvider>

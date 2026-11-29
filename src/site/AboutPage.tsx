@@ -176,8 +176,8 @@ function buildSections(t: Dict): Sec[] {
         {
           id: 'export-free',
           q: t('导出要另外付费吗', 'Does export cost extra'),
-          text: t('不要。登录后即可导出，不额外收费也不扣积分。设计引擎、编辑、3D 预览、印前检查、云端同步同样都不计费——只有 AI 生图按档位扣积分。',
-            'No. Export is included once you sign in — no extra charge, no credits. The design engine, editor, 3D preview, prepress check and cloud sync are free too; only AI image generation spends credits.'),
+          text: t('不要。登录后即可导出，不额外收费也不扣积分。设计引擎、编辑、3D 预览、印前检查同样都不计费——只有 AI 生图按档位扣积分。',
+            'No. Export is included once you sign in — no extra charge, no credits. The design engine, editor, 3D preview and prepress check are free too; only AI image generation spends credits.'),
           kw: '收费 免费 积分 导出 价格 free charge',
         },
         {
@@ -199,8 +199,8 @@ function buildSections(t: Dict): Sec[] {
         {
           id: 'credits-what',
           q: t('什么扣积分，什么不扣', 'What costs credits'),
-          text: t('只有 AI 生图扣积分，按档位计；对话（Luna AI）免费。设计、编辑、3D 预览、印前检查、导出、云端同步都不扣积分。',
-            'Only AI image generation costs credits, charged per tier. Chatting with Luna is free; design, editing, 3D preview, prepress checks, export and sync never spend credits.'),
+          text: t('只有 AI 生图扣积分，按档位计；对话（Luna AI）免费。设计、编辑、3D 预览、印前检查与导出都不扣积分。',
+            'Only AI image generation costs credits, charged per tier. Chatting with Luna is free; design, editing, 3D preview, prepress checks and export never spend credits.'),
           kw: '扣分 免费 对话 生图 计费 billing',
         },
         {
@@ -237,28 +237,28 @@ function buildSections(t: Dict): Sec[] {
       id: 'account',
       nav: t('账户与数据', 'Account & data'),
       title: t('账户与数据', 'Account & data'),
-      lead: t('项目按账号存档：同一邮箱登录，换设备也能接着改。',
-        'Projects belong to your account: sign in with the same email on another device and keep editing.'),
+      lead: t('账号只用来识别登录；设计项目保存在当前设备的浏览器里，不上传云端。',
+        'Your account only identifies you at sign-in; projects stay in this browser and are not uploaded.'),
       items: [
         {
           id: 'account-login',
           q: t('怎么登录', 'How do I sign in'),
-          text: t('用邮箱收验证码登录，不需要密码。未登录也能看首页、产品与这一页；但要保存项目、生成图片，必须登录——否则作品没有归属。',
-            'Sign in with an email code — no password. You can browse the site signed out, but saving projects and generating images requires signing in, so your work always has an owner.'),
+          text: t('用邮箱 + 密码登录。未登录也能看首页、产品与这一页；要生成图片和保存到账号，先登录。短信验证码和邮箱验证码当前都未开放，不显示假入口。',
+            'Sign in with email and password. You can browse signed out; generating images and keeping work under your account requires signing in. SMS and email-code sign-in are currently unavailable and are not shown as fake options.'),
           kw: '登录 注册 验证码 邮箱 password code',
         },
         {
           id: 'account-sync',
           q: t('换电脑能看到以前的项目吗', 'Will my projects follow me'),
-          text: t('能。用同一个邮箱登录后，在「包装设计」里取回云端项目，作品会合并到本地列表继续编辑。云端同步不收费也不扣积分。',
-            'Yes. After signing in with the same email, restore cloud projects from the Packaging page and keep editing. Sync is free and spends no credits.'),
+          text: t('不能。设计稿只保存在这台设备的浏览器里，换电脑或换浏览器都看不到；登录只同步账号身份，不上传作品。想搬到另一台设备，请用编辑器里的导出功能把项目导出来再导入。',
+            'Not automatically. Projects live in this browser only — another computer or browser will not see them. Signing in syncs your identity, not your files. To move work, export the project in the editor and import it on the other device.'),
           kw: '同步 换设备 云端 备份 sync device cloud',
         },
         {
           id: 'account-delete',
           q: t('删除项目会留副本吗', 'Is a deleted project kept anywhere'),
-          text: t('不会。删除会同时清掉云端那份，换设备也不会复活。这一步没有回收站，删之前请确认。需要清空账号数据可以邮件联系我们。',
-            'No. Deleting removes the cloud copy as well, and it will not come back on another device. There is no trash bin, so confirm before deleting. To wipe your account data, email us.'),
+          text: t('不会。删除只作用于本机浏览器里的那份，删掉就没了；因为没有云端副本，别的设备也不会复活它。这一步没有回收站，删之前请确认。',
+            'No copies are kept. Deleting removes the copy in this browser for good, and with no cloud backup it will not reappear elsewhere. There is no trash bin, so confirm before deleting.'),
           kw: '删除 回收站 账号删除 delete wipe',
         },
         {
@@ -286,8 +286,8 @@ function buildSections(t: Dict): Sec[] {
         {
           id: 'privacy-where',
           q: t('数据存在哪里', 'Where data is stored'),
-          text: t('存在腾讯云 CloudBase 的数据库与函数里，按账号隔离。支付由 Creem 处理，我们不接触也不保存你的银行卡信息。',
-            'In Tencent CloudBase databases and functions, isolated per account. Payments run through Creem — we never see or store your card details.'),
+          text: t('账号信息（邮箱、昵称）存在 Supabase（新加坡区域），只用于登录识别；设计项目、生成记录与素材默认存在你这台设备的浏览器里，云同步当前已关闭，不会上传。支付由 Creem 处理，我们不接触也不保存你的银行卡信息。',
+            'Account details (email, display name) live in Supabase (Singapore region) and are used only to identify you at sign-in. Projects, generations and assets stay in this browser by default — cloud sync is currently off and nothing is uploaded. Payments run through Creem; we never see or store your card details.'),
           kw: '存储 服务器 腾讯云 支付 银行卡 storage server payment',
         },
         {
@@ -390,8 +390,8 @@ function buildSections(t: Dict): Sec[] {
         {
           id: 'faq-login',
           q: t('必须登录才能用吗？', 'Do I have to sign in?'),
-          text: t('浏览不用登录；保存项目、生成图片要登录。项目按账号存档，登录后才换设备也能找回。',
-            'Browsing is open; saving projects and generating images need an account so your work has an owner and can follow you across devices.'),
+          text: t('浏览不用登录；生成图片要登录。登录只识别账号，项目始终存在本机浏览器，不会因为登录就上传。',
+            'Browsing is open; image generation needs an account. Signing in only identifies you — projects always stay in this browser and are never uploaded just because you signed in.'),
           kw: '登录 必须 匿名 sign in required',
         },
         {
@@ -411,8 +411,8 @@ function buildSections(t: Dict): Sec[] {
         {
           id: 'faq-studio',
           q: t('刷新页面需求会丢吗？', 'Will I lose my brief on refresh?'),
-          text: t('不会。每一步都写在本机并同步一次，刷新后会自动恢复到上次那一步；换设备用同一邮箱取回即可继续。',
-            'No. Each step is written locally and synced, so a refresh restores the step you were on; on another device, sign in with the same email and continue.'),
+          text: t('不会。每一步都写在本机浏览器，刷新后会自动恢复到上次那一步；换设备不会自动带过去，需要先导出再导入。',
+            'No. Each step is written to this browser, so a refresh restores it; another device will not have it — export and import to move the work.'),
           kw: '保存 刷新 恢复 丢失 save refresh restore',
         },
         {
