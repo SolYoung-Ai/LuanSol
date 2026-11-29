@@ -1,9 +1,9 @@
 /* ============================================================
    首页（2.0 · 单屏版）
    ------------------------------------------------------------
-   一屏只讲一句话：让设计不再复杂。下面就是唯一的动作。
+   一屏只讲一句话：让想法更快落地。下面就是唯一的动作。
    之前的三屏（品类 / 三步 / 收尾 CTA）按需求整段移除——
-   品牌页不需要在首屏就把方法论讲完，点到 Product 才看能力。
+   品牌页不需要在首屏就把方法论讲完。
    页面高度按「导航 + 一屏 + 页脚」配平，滚轮不会掉出一截空白。
 
    动效：指针在白底上移动时，跟出一团极淡的暖光，大字反向微移 8px。
@@ -24,7 +24,7 @@ export default function SiteHome() {
   const { t } = useLang();
   const heroRef = useRef<HTMLElement>(null);
   const raf = useRef(0);
-  const start = () => go('/studio');
+  const start = () => go('/luna');
 
   useEffect(() => {
     const hero = heroRef.current;
@@ -68,10 +68,11 @@ export default function SiteHome() {
     <section className="site-home-hero" ref={heroRef}>
       <div className="site-home-glow" aria-hidden />
       <div className="site-wrap site-home-in">
-        <h1 className="site-home-h1">{t('让设计不再复杂', 'Design, made simple')}</h1>
+        <h1 className="site-home-h1">{t('让想法更快落地', 'Ideas, made real')}</h1>
+        <p className="site-home-sub">{t('邮箱登录 · 自带模型 Key · 对话只存在本机', 'Email sign-in · Your own model key · Chats stay local')}</p>
         <div className="site-home-cta">
           <button className="site-btn" onClick={start}>
-            {t('开始吧！设计师', 'Start designing')}<Arrow />
+            {t('开始对话', 'Start chatting')}<Arrow />
           </button>
         </div>
       </div>

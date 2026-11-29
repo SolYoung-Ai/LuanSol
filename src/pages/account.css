@@ -1,0 +1,22 @@
+.account-page { padding-top: 56px; padding-bottom: 80px; max-width: 720px; }
+.account-guest { padding-top: 80px; }
+.ac-head { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+.ac-avatar { width: 54px; height: 54px; border-radius: 50%; background: #161616; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 20px; flex: none; }
+.ac-head h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.02em; }
+.ac-head p { margin: 0; color: #999; font-size: 13px; }
+.ac-card { border: 1px solid #e9e9e4; border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; }
+.ac-card h2 { margin: 0 0 6px; font-size: 16px; }
+.ac-hint { margin: 0 0 14px; color: #888; font-size: 13px; line-height: 1.65; }
+.ac-row { display: flex; gap: 10px; }
+.ac-row input, .ac-fields input { flex: 1; min-width: 0; height: 38px; border: 1px solid #ddd; border-radius: 9px; padding: 0 11px; font: inherit; font-size: 14px; outline: 0; }
+.ac-row input:focus, .ac-fields input:focus { border-color: #bbb; }
+.ac-fields { display: grid; gap: 10px; max-width: 420px; }
+.ac-btn { height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: #161616; color: #fff; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.ac-btn:disabled { opacity: .5; cursor: default; }
+.ac-quiet { background: #f4f4f0; color: #222; }
+.ac-danger { background: #fff; color: #b03022; border: 1px solid #ecd0ca; }
+@media (max-width: 640px) {
+  .account-page { padding-top: 32px; }
+  .ac-row { flex-direction: column; }
+  .ac-btn { align-self: flex-start; }
+}

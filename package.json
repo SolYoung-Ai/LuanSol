@@ -1,29 +1,23 @@
 {
-  "name": "lunasol-ai-packaging-studio",
+  "name": "lunasol",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "LunaSol AI Packaging Studio - AI 驱动的包装设计工作流（纯前端、可部署 GitHub Pages）",
+  "description": "LunaSol — 轻量 AI 对话工作台（Supabase Auth + 自带模型 Key）",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node tests/run-node.mjs",
-    "test:browser": "node tests/run-node.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
-    "jspdf": "^4.2.1",
-    "jszip": "^3.10.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "three": "^0.170.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.3.3",
     "typescript": "^5.6.3",
     "vite": "^5.4.10"

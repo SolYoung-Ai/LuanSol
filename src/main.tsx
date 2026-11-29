@@ -7,16 +7,10 @@ import { AuthProvider } from './cloud/auth';
 import { LangProvider } from './i18n';
 import { applyTheme } from './theme';
 import './styles.css';
-import './v3.css';
-import './v4.css';
 // 独立登录页的样式（保留 V5 那版）
 import './login.css';
-// 2.0 品牌站点的视觉层：所有规则都限定在 .site-root 下，不影响旧应用
+// 品牌站点视觉层（限定在 .site-root 下）
 import './site.css';
-// Studio 2.0 工作区（.st- 前缀：九步表单的部件样式）
-import './studio/studio.css';
-// 包装工作台的编辑器外壳（.st-ed 前缀，三栏 + 画布 + AI 面板）
-import './studio/editor.css';
 
 declare global {
   interface Window {

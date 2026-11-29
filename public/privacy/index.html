@@ -1,120 +1,43 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>隐私说明 · Privacy Policy — LunaSol</title>
-<meta name="description" content="LunaSol privacy policy: what data we collect, where it is stored, who processes it, retention and your rights.">
-<link rel="stylesheet" href="../docs.css">
-<link rel="icon" href="../favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>隐私说明 · LunaSol</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+<link rel="stylesheet" href="../docs.css" />
 </head>
 <body>
-<div class="top">
-  <a class="brand" href="../"><b>Luna</b><span class="o">Sol</span></a>
-  <nav class="top-links">
-    <a href="../pricing/">价格 / Pricing</a>
-    <a href="../terms/">条款 / Terms</a>
-    <a href="../aup/">使用规范 / AUP</a>
-    <a href="../contact/">联系 / Contact</a>
-  </nav>
-</div>
-
-<div class="wrap">
-  <div class="kicker">Privacy Policy</div>
+<main class="wrap">
+  <a class="back" href="../">← LunaSol</a>
   <h1>隐私说明</h1>
-  <p class="updated">生效日期 2026-11-11 · Effective date: 11 November 2026</p>
+  <p class="updated">最后更新：2026-11-30</p>
 
-  <div class="summary">
-    <h2>Summary (English)</h2>
-    <ul>
-      <li><strong>What we collect:</strong> your email address and password hash for sign-in, optional profile fields (nickname, avatar, birthday), and the design content you create or upload. Credit balances and order history are stored locally in your browser unless a purchase record exists at the payment provider.</li>
-      <li><strong>Where it is stored:</strong> account credentials (email, password hash, nickname, avatar) live in Supabase Auth (Singapore region). Design projects, drafts and local credit records stay in your own browser (IndexedDB); cloud sync is currently switched off, so projects are not uploaded.</li>
-      <li><strong>Who processes it:</strong> Supabase (sign-in and account identity), Creem (payments and billing as merchant of record, including card data — <strong>we never see or store your card number</strong>), and AI model providers (DeepSeek, Volcano Engine/ByteDance, B.AI) which receive only the prompt and reference image for the request, never your email or account id.</li>
-      <li><strong>Prompt screening:</strong> image prompts are sent to the Creem Moderation API before generation to check them against content policy.</li>
-      <li><strong>We do not sell your data</strong> and do not use your designs or email for advertising.</li>
-      <li><strong>Your rights:</strong> access, export, correction and deletion by emailing <a href="mailto:solyoungwork@gmail.com">solyoungwork@gmail.com</a>; we respond within 7 business days.</li>
-    </ul>
-  </div>
-
-  <h2><em>1</em>我们收集哪些信息</h2>
+  <h2>我们处理哪些数据</h2>
   <ul>
-    <li><strong>账号信息</strong>：邮箱；密码由 Supabase Auth 以哈希形式存储，我们看不到明文。短信与邮箱验证码当前未开放。</li>
-    <li><strong>资料信息</strong>：昵称、头像、生日——都是可选的，不填不影响使用。</li>
-    <li><strong>使用数据</strong>：积分余额与消耗记录默认只在本机浏览器；如发生过支付，订单号与支付状态由 Creem 保存（本服务没有会员或订阅，因此不保存有效期）。</li>
-    <li><strong>设计数据</strong>：你输入的产品信息、提示词、参考图、生成结果与编辑稿。</li>
-    <li><strong>技术日志</strong>：调用时间、接口的错误码与耗时，用于排查故障与防止滥用；不包含你的提示词正文。</li>
+    <li><strong>账号</strong>：邮箱、密码（由 Supabase Auth 加密处理）、你设置的昵称。用于登录识别。</li>
+    <li><strong>对话</strong>：会话标题与消息，只存在你当前浏览器的 localStorage，按账号分开。我们看不到，也不上传。</li>
+    <li><strong>模型配置</strong>：你填写的 Base URL、模型名与 API Key，只存在当前浏览器的 localStorage。Key 不会发送给 LunaSol。</li>
+    <li><strong>支付</strong>：当前没有支付系统，我们不收集任何银行卡或账单信息。</li>
   </ul>
 
-  <h2><em>2</em>数据存在哪里</h2>
-  <p>
-    账号身份（邮箱、密码哈希、昵称、头像）保存在 Supabase Auth（新加坡地域），
-    仅用于登录识别。设计项目、草稿与积分记录只保存在你自己浏览器的 IndexedDB 里；
-    云端同步当前关闭，项目与作品不会上传，换设备或换浏览器不会自动同步。
-  </p>
-
-  <h2><em>3</em>用来做什么</h2>
-  <p>
-    识别账号身份、保存与恢复你的项目、计算并扣减积分、处理付款与发放积分包、排查故障与防止滥用。
-    我们不会把你的邮箱或设计内容用于广告投放，也不会出售给第三方。
-  </p>
-
-  <h2><em>4</em>第三方处理</h2>
+  <h2>谁会收到数据</h2>
   <ul>
-    <li><strong>Supabase</strong>：账号身份与登录（邮箱 + 密码），数据存于新加坡地域。</li>
-    <li><strong>Creem</strong>：支付与账单的记录商户（Merchant of Record）。你在 Creem 收银台输入的卡号、
-      账单地址与税务信息由 Creem 及其支付合作方处理，<strong>我们不接收也不存储完整卡号</strong>。</li>
-    <li><strong>Creem Moderation API</strong>：生成图片前，把提示词送去内容合规判定，返回 allow / deny / flag。
-      调用只带提示词与一个内部标识，不带邮箱。</li>
-    <li><strong>模型服务商</strong>（DeepSeek、火山方舟 / 字节跳动、B.AI）：转发内容只包含你本次的提示词与
-      （如你上传的）参考图，不包含你的邮箱、密码或账号标识。</li>
+    <li><strong>Supabase</strong>：处理注册、登录与会话刷新，保存账号身份与昵称。</li>
+    <li><strong>你选择的模型厂商</strong>：浏览器把你的提示词和对话上下文直接发到该厂商接口，用于生成回复。厂商是否会记录请求，取决于该厂商自己的隐私政策。</li>
+    <li><strong>GitHub Pages</strong>：托管本站静态文件，会按常规收到访问日志（IP、User-Agent 等）。</li>
   </ul>
 
-  <h2><em>5</em>本机存储与 Cookie</h2>
-  <p>
-    为了记住主题、上次选择的模型、侧栏收起状态等偏好，我们会在浏览器里写少量 localStorage；
-    草稿与项目写在 IndexedDB。这些数据只在你本机，清空浏览器数据即可删除。
-    我们不使用第三方广告或统计 Cookie。
-  </p>
+  <h2>我们不做的事</h2>
+  <p>不出售数据，不做跨站广告追踪，不把对话内容用于训练，不在服务器保留聊天记录。</p>
 
-  <h2><em>6</em>保存期限</h2>
-  <p>
-    账号与设计数据在你使用期间保存；注销账号后 30 天内删除云端副本。
-    为满足税务与纠纷处理要求，订单与付款记录的保留时间可能长于账号本身（通常为交易后 5 年）。
-  </p>
+  <h2>保存与删除</h2>
+  <p>登录状态保存在浏览器。退出登录会清除本机会话；清除站点数据会同时删除本机对话与模型 Key。账号本身的删除请通过注册邮箱联系我们处理。</p>
 
-  <h2><em>7</em>你的权利</h2>
-  <ul>
-    <li>在工作台删除任意项目，云端副本会一并删除。</li>
-    <li>清空浏览器数据可删除本机全部草稿。</li>
-    <li>需要导出全部数据或注销账号，请邮件联系我们，我们会在 7 个工作日内处理。</li>
-    <li>如你位于欧洲经济区或英国，你还可以向当地数据保护机构投诉。</li>
-  </ul>
+  <h2>联系</h2>
+  <p><a href="mailto:solyoungwork@gmail.com">solyoungwork@gmail.com</a></p>
 
-  <h2><em>8</em>未成年人</h2>
-  <p>
-    本服务不面向 13 岁以下儿童。若你未满 18 岁，请在监护人同意下使用，并不得使用任何涉及未成年人的生成功能。
-  </p>
-
-  <h2><em>9</em>变更与联系</h2>
-  <p>
-    本说明如有实质变更，我们会更新本页的「生效日期」；涉及权益的变更会另行提示。
-    隐私相关问题请联系 <a href="mailto:solyoungwork@gmail.com">solyoungwork@gmail.com</a>。
-  </p>
-
-  <div class="foot">
-    <div class="foot-links">
-      <a href="../">返回 LunaSol</a>
-      <a href="../pricing/">价格</a>
-      <a href="../terms/">服务条款</a>
-      <a href="../aup/">使用规范</a>
-      <a href="../contact/">联系我们</a>
-      <a href="../privacy/">隐私说明</a>
-    </div>
-    <p>© 2026 LunaSol · AI Packaging Design Studio</p>
-  </div>
-</div>
+  <p class="foot">© 2026 LunaSol · <a href="../terms/">服务条款</a> · <a href="../aup/">使用规范</a></p>
+</main>
 </body>
 </html>

@@ -108,7 +108,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
   /** 回到工作台并清掉错误态：工作台不依赖出问题的那个页面数据，能正常渲染 */
   private goWorkspace = () => {
     try {
-      if (location.hash !== '#/workspace') location.hash = '#/workspace';
+      if (location.hash !== '#/luna') location.hash = '#/luna';
     } catch { /* ignore */ }
     this.setState({ error: null, copied: false });
   };
