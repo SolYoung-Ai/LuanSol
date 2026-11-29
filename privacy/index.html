@@ -30,9 +30,9 @@
   <div class="summary">
     <h2>Summary (English)</h2>
     <ul>
-      <li><strong>What we collect:</strong> your email address (account), optional profile fields (nickname, birthday, bio), credit balance and usage records, order history, and the design content you create or upload.</li>
-      <li><strong>Where it is stored:</strong> account and project data live in Tencent CloudBase (Shanghai region); before you sign in, drafts stay in your own browser (IndexedDB) and are never uploaded.</li>
-      <li><strong>Who processes it:</strong> Tencent CloudBase (hosting, database, sign-in), Creem (payments and billing as merchant of record, including card data — <strong>we never see or store your card number</strong>), and AI model providers (DeepSeek, Volcano Engine/ByteDance, B.AI) which receive only the prompt and reference image for the request, never your email or account id.</li>
+      <li><strong>What we collect:</strong> your email address and password hash for sign-in, optional profile fields (nickname, avatar, birthday), and the design content you create or upload. Credit balances and order history are stored locally in your browser unless a purchase record exists at the payment provider.</li>
+      <li><strong>Where it is stored:</strong> account credentials (email, password hash, nickname, avatar) live in Supabase Auth (Singapore region). Design projects, drafts and local credit records stay in your own browser (IndexedDB); cloud sync is currently switched off, so projects are not uploaded.</li>
+      <li><strong>Who processes it:</strong> Supabase (sign-in and account identity), Creem (payments and billing as merchant of record, including card data — <strong>we never see or store your card number</strong>), and AI model providers (DeepSeek, Volcano Engine/ByteDance, B.AI) which receive only the prompt and reference image for the request, never your email or account id.</li>
       <li><strong>Prompt screening:</strong> image prompts are sent to the Creem Moderation API before generation to check them against content policy.</li>
       <li><strong>We do not sell your data</strong> and do not use your designs or email for advertising.</li>
       <li><strong>Your rights:</strong> access, export, correction and deletion by emailing <a href="mailto:solyoungwork@gmail.com">solyoungwork@gmail.com</a>; we respond within 7 business days.</li>
@@ -41,18 +41,18 @@
 
   <h2><em>1</em>我们收集哪些信息</h2>
   <ul>
-    <li><strong>账号信息</strong>：邮箱；如你设置了密码，密码由腾讯云 CloudBase 身份服务加密存储，我们看不到明文。</li>
-    <li><strong>资料信息</strong>：昵称、头像、生日、简介——都是可选的，不填不影响使用。</li>
-    <li><strong>使用数据</strong>：积分余额与每笔消耗记录、订单号与支付状态（本服务没有会员或订阅，因此不保存有效期）。</li>
+    <li><strong>账号信息</strong>：邮箱；密码由 Supabase Auth 以哈希形式存储，我们看不到明文。短信与邮箱验证码当前未开放。</li>
+    <li><strong>资料信息</strong>：昵称、头像、生日——都是可选的，不填不影响使用。</li>
+    <li><strong>使用数据</strong>：积分余额与消耗记录默认只在本机浏览器；如发生过支付，订单号与支付状态由 Creem 保存（本服务没有会员或订阅，因此不保存有效期）。</li>
     <li><strong>设计数据</strong>：你输入的产品信息、提示词、参考图、生成结果与编辑稿。</li>
     <li><strong>技术日志</strong>：调用时间、接口的错误码与耗时，用于排查故障与防止滥用；不包含你的提示词正文。</li>
   </ul>
 
   <h2><em>2</em>数据存在哪里</h2>
   <p>
-    未登录时，设计数据只保存在你自己浏览器的 IndexedDB 里，不上传。
-    登录并开启云端同步后，项目与积分记录保存在腾讯云 CloudBase（中国上海地域）的数据库中，
-    按账号隔离，其他用户无法读取。
+    账号身份（邮箱、密码哈希、昵称、头像）保存在 Supabase Auth（新加坡地域），
+    仅用于登录识别。设计项目、草稿与积分记录只保存在你自己浏览器的 IndexedDB 里；
+    云端同步当前关闭，项目与作品不会上传，换设备或换浏览器不会自动同步。
   </p>
 
   <h2><em>3</em>用来做什么</h2>
@@ -63,7 +63,7 @@
 
   <h2><em>4</em>第三方处理</h2>
   <ul>
-    <li><strong>腾讯云 CloudBase</strong>：静态托管、数据库与身份服务（邮箱验证码、登录）。</li>
+    <li><strong>Supabase</strong>：账号身份与登录（邮箱 + 密码），数据存于新加坡地域。</li>
     <li><strong>Creem</strong>：支付与账单的记录商户（Merchant of Record）。你在 Creem 收银台输入的卡号、
       账单地址与税务信息由 Creem 及其支付合作方处理，<strong>我们不接收也不存储完整卡号</strong>。</li>
     <li><strong>Creem Moderation API</strong>：生成图片前，把提示词送去内容合规判定，返回 allow / deny / flag。
