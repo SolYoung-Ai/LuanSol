@@ -403,7 +403,7 @@ function useChatStoreState(): ChatStore {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
-      const ai = { ...loadAI(), textModel: activeChatModel, cloudbaseUid: user?.id || '' };
+      const ai = { ...loadAI(), textModel: activeChatModel };
       const llmMessages = [
         {
           role: 'system' as const,

@@ -1,14 +1,12 @@
 /* ============================================================
- * 支付入口（Creem Checkout）
+ * 支付入口
  * ------------------------------------------------------------
- * 为什么不在前端拼结账链接：静态链接带不了用户身份，付款成功后
- * 无法判断该给哪个账号开通。这里让云函数用 Checkout API 动态建会话，
- * 把 uid 写进 metadata，Creem 的 webhook 回来时才能对上人。
+ * 原支付链路依赖自有云函数（Creem Checkout + webhook + 服务端发放积分）。
+ * 云函数已随 CloudBase 一起移除，前端也删掉了所有代理地址与平台令牌。
  *
- * 云函数负责：来源白名单 / 登录态 / 代理令牌 / Creem 密钥 / 产品 ID 白名单。
- * 前端一条也不持有——这里只声明「买哪一档积分包」。
+ * 静态站不能安全地持有 Creem 密钥，也不能在前端可信地发放积分，
+ * 所以这里只返回真实的「暂不可用」，不做任何假跳转、假到账。
  * ============================================================ */
-import { CLOUD } from './config';
 import { tl } from '../langStore';
 
 /** 纯积分制：只有一次性积分包，没有会员订阅。 */
@@ -31,37 +29,15 @@ export function clearPayKind(): void {
   try { sessionStorage.removeItem(KIND_KEY); } catch { /* 忽略 */ }
 }
 
-/** 创建结账会话并返回 Creem 收银台地址。uid 由调用方传入（云函数会做来源与令牌校验）。
- *  积分包要带 points：三档同价不同量，服务端按 points 查它自己的产品白名单——
- *  这里传的是「买哪一档」，不是「给我多少积分」，实际发放量由产品 ID 决定。 */
-export async function startCheckout(opts: { uid: string; email?: string; name?: string; kind?: PayKind; points?: number }): Promise<PayStart> {
-  const base = CLOUD.aiBaseUrl;
-  if (!base) return { ok: false, message: tl('支付服务未配置，请先在账户页联系人工开通', 'Payments are not configured — contact us from the account page to activate manually') };
-  const kind: PayKind = 'credits';
-  try {
-    const r = await fetch(`${base}/pay/checkout`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(CLOUD.aiToken ? { 'X-LunaSol-Token': CLOUD.aiToken } : {}),
-        'X-CloudBase-Uid': opts.uid,
-      },
-      body: JSON.stringify({
-        email: opts.email || '',
-        // 名字只用来预填收银台、给风控多一点信号，不参与开通判断
-        name: opts.name || '',
-        kind,
-        ...(kind === 'credits' && opts.points ? { pack: opts.points } : {}),
-      }),
-    });
-    const data = await r.json().catch(() => null) as { ok?: boolean; url?: string; error?: { message?: string } } | null;
-    if (!r.ok || !data || !data.ok || !data.url) {
-      return { ok: false, message: data?.error?.message || tl(`支付服务返回 ${r.status}，请稍后再试`, `Payment service returned ${r.status} — please try again later`) };
-    }
-    return { ok: true, url: String(data.url) };
-  } catch {
-    return { ok: false, message: tl('网络异常，暂时无法创建支付订单', 'Network problem — could not create the payment order') };
-  }
+/** 支付后端未接入：明确返回不可用，不发请求、不伪造订单。 */
+export async function startCheckout(_opts: { uid: string; email?: string; name?: string; kind?: PayKind; points?: number }): Promise<PayStart> {
+  return {
+    ok: false,
+    message: tl(
+      '在线支付暂未开放：原来的支付后端已下线，当前版本没有接新的支付服务',
+      'Online payments are unavailable: the previous payment backend has been removed and no replacement is connected yet',
+    ),
+  };
 }
 
 /** 支付回跳识别：Creem 会带回 paid=1（我们自己的 success_url）或 checkout_id 等参数。

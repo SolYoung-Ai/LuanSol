@@ -79,8 +79,7 @@ export default function WorkflowStage({ onEnterEditor }: { onEnterEditor: (tool:
     setPlanning(true);
     setPlanError('');
     try {
-      const aiWithUid = { ...s.ai, cloudbaseUid: auth.user?.id || '' };
-      const newTasks = await planTasks(wf.analysis, concept, wf.productInfo, aiWithUid);
+      const newTasks = await planTasks(wf.analysis, concept, wf.productInfo, s.ai);
       patchWorkflow(project.id, { tasks: newTasks, stage: 'workflow' });
       setToast(`已拆出 ${newTasks.length} 个设计任务（文本分析免费）`);
     } catch (e: any) {

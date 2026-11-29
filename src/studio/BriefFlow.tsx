@@ -360,7 +360,6 @@ ${JSON.stringify({ written: br.written, selected: br.selected, ai: br.ai, pendin
       messages={project.chat || []}
       onChange={(next) => update((cur) => ({ ...cur, chat: next.slice(-MAX_CHAT) }))}
       context={context}
-      cloudbaseUid={uid}
     />}
     view={view}
     onView={setView}

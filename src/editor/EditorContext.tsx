@@ -320,7 +320,7 @@ export function EditorProvider({
   const localEdit = async (instruction: string) => {
     if (!selectedL || !face || !design) return;
     const ai = loadAI();
-    const aiWithModel = { ...ai, cloudbaseUid: auth.user?.id || '' };
+    const aiWithModel = { ...ai };
 
     addChat({ role: 'ai', text: `正在修改「${selectedL.name}」...` });
 
@@ -423,7 +423,7 @@ export function EditorProvider({
       return;
     }
     try {
-      const aiWithModel = { ...ai, cloudbaseUid: auth.user?.id || '' };
+      const aiWithModel = { ...ai };
       const plan = await planFromUser(
         text,
         s.chat,
@@ -466,7 +466,7 @@ export function EditorProvider({
 
     try {
       const ai = loadAI();
-      const aiWithModel = { ...ai, cloudbaseUid: auth.user?.id || '' };
+      const aiWithModel = { ...ai };
 
       addChat({ role: 'ai', text: '正在生成背景材质...' });
       setGenQueue([{ name: '背景材质', status: 'running' }]);
@@ -943,7 +943,7 @@ export function EditorProvider({
   /** 调用 AI 生成素材并直接入库（独立成层，不自动上画布） */
   const generateToLibrary = async (prompt: string, category: AssetCategory) => {
     if (!prompt.trim()) return;
-    const ai = { ...loadAI(), cloudbaseUid: auth.user?.id || '' };
+    const ai = { ...loadAI() };
     setAssetBusy(true);
     try {
       const fullPrompt = category === 'background'
@@ -1176,7 +1176,7 @@ export function EditorProvider({
     setStructure: applyStructure,
     setDimensions: applyDimensions,
     generateAsset: async (prompt, kind) => {
-      const ai = { ...loadAI(), cloudbaseUid: auth.user?.id || '' };
+      const ai = { ...loadAI() };
       const fullPrompt = kind === 'background'
         ? `${prompt}。纯背景，不要任何文字、Logo 或人物，无缝可平铺。`
         : prompt;

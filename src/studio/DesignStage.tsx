@@ -1139,7 +1139,6 @@ export default function DesignStage({ id, onBrief }: { id: string; onBrief: () =
         : <StudioChat
           messages={project.chat || []}
           onChange={(next) => update((cur) => ({ ...cur, chat: next.slice(-MAX_CHAT) }))}
-          cloudbaseUid={uid}
           project={project}
           design={design}
           faceKey={faceKey}

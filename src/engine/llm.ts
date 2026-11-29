@@ -1,14 +1,11 @@
 /* OpenAI 兼容接口客户端。
- * 正式接入：CloudBase 国内站云函数代理 DeepSeek，厂商密钥保存在云函数环境变量。
- * 前端只持有公开的网关地址与代理令牌；源码、Git、浏览器存储里都没有厂商 API Key。
- * 「浏览器直连」模式仅用于个人本机：Key 存在用户自己浏览器的 localStorage。 */
+ * 只有一种接入方式：用户自带厂商 Key，浏览器直连厂商接口。
+ * 没有自有代理、没有后端密钥；Key 只存在用户自己浏览器的 localStorage。 */
 import type { AISettings } from '../types';
-import { CLOUD, deepSeekPreset, deepSeekReady } from '../cloud/config';
-import { cloudAccessToken } from '../cloud/sdk';
 import { getAIGate, reportAIUsage } from '../ai/gate';
 import { CancelledError } from './cancel';
 
-const preset = deepSeekReady ? deepSeekPreset() : null;
+const preset = null;
 
 /** 不可重试的失败：内容审核拦截、参数错误。
  *  重试只会把同一段违规提示词再送审一次，对用户没有任何帮助。 */
@@ -20,65 +17,31 @@ export class FatalAIError extends Error {
 }
 
 export const DEFAULT_AI: AISettings = {
-  mode: preset ? 'proxy' : 'off',
-  baseUrl: preset ? preset.baseUrl : 'https://api.openai.com/v1',
+  mode: 'off',
+  baseUrl: 'https://api.openai.com/v1',
   apiKey: '',
-  proxyToken: preset ? preset.proxyToken : '',
-  // 代理模式留空由后台决定模型；浏览器直连使用默认 OpenAI 兼容模型名
-  textModel: preset ? '' : 'gpt-4o-mini',
+  proxyToken: '',
+  textModel: 'gpt-4o-mini',
   imageModel: 'gpt-image-1',
-  // DeepSeek 只提供文本模型，不伪造图像生成能力
   imageEnabled: false,
   temperature: 0.7,
   retries: 2,
   lastTest: null,
 };
 
-/** 一键切回已部署的 DeepSeek 后台代理；设置页与首次引导复用。 */
-export function applyDeepSeekProxy(s: AISettings): AISettings {
-  if (!deepSeekReady) return s;
-  return {
-    ...s,
-    mode: 'proxy',
-    baseUrl: CLOUD.aiBaseUrl,
-    proxyToken: CLOUD.aiToken,
-    apiKey: '',
-    textModel: '',
-    imageEnabled: false,
-    lastTest: null,
-  };
-}
-
-export const isDeepSeekProxy = (s: AISettings) =>
-  deepSeekReady && aiMode(s) === 'proxy' && s.baseUrl.trim().replace(/\/+$/, '') === CLOUD.aiBaseUrl;
-
-/** 配置版本：V3.2 起默认接入已部署的 DeepSeek 后台代理。
- *  老用户浏览器里存着 V3.1 的 mode:'off'，需要一次性升级，
- *  但用户之后主动关掉 AI 时（rev 已是新值）必须被尊重。 */
-export const AI_REV = 3;
-
-/** 判断 baseUrl 是否为官方代理（dev 相对路径）。
- *  2026-11-28 生产代理已下线，只剩本地 dev 的相对路径需要识别。 */
-function isOfficialProxyUrl(baseUrl: string): boolean {
-  return baseUrl.trim().replace(/\/+$/, '') === '/lunasol-ai';
-}
+/** 配置版本：V3.3 起只有 BYOK 直连，老的代理配置一次性迁移到直连/关闭。 */
+export const AI_REV = 4;
 
 export function migrateAI(s: AISettings): AISettings {
   const rev = s.rev ?? 1;
-  // 令牌轮换修复（与 rev 无关）：官方代理持有的令牌与当前构建不一致时，
-  // 强制重新应用官方代理，否则老用户会一直拿旧令牌撞 401。
-  if (deepSeekReady && aiMode(s) === 'proxy'
-      && isOfficialProxyUrl(s.baseUrl) && s.proxyToken !== CLOUD.aiToken) {
-    return { ...applyDeepSeekProxy({ ...s, rev: AI_REV }), rev: AI_REV };
-  }
   if (rev >= AI_REV) return s;
   const next: AISettings = { ...s, rev: AI_REV };
-  // 强制更新代理令牌：安全加固后轮换了令牌，所有老用户都要重新同步
-  if (deepSeekReady && s.mode === 'proxy') {
-    return { ...applyDeepSeekProxy(next), rev: AI_REV };
+  // 旧「平台代理」配置不再有任何后端可用：有本机 Key 就直连，没有就关闭。
+  if (next.mode === 'proxy') {
+    next.mode = next.apiKey.trim() ? 'browser' : 'off';
+    next.proxyToken = '';
+    if (!next.apiKey.trim()) next.baseUrl = DEFAULT_AI.baseUrl;
   }
-  const neverConfigured = !s.apiKey.trim() && (!s.mode || s.mode === 'off');
-  if (neverConfigured && deepSeekReady) return { ...applyDeepSeekProxy(next), rev: AI_REV };
   return next;
 }
 
@@ -97,42 +60,30 @@ export function loadAI(): AISettings {
 }
 export function saveAI(s: AISettings) { localStorage.setItem(KEY, JSON.stringify(s)); }
 
-/** 当前接入模式。后台代理模式不需要前端保存模型厂商密钥。
- *  2026-11-27：只要本机填了厂商 Key 就一律走浏览器直连（BYOK），
- *  不再默认依赖云函数 —— 这是脱离 CloudBase 的关键一步。
- *  没填 Key 时才回落到 proxy（云函数还在的那段时间继续可用）。 */
+/** 当前接入模式：只有「关」和「浏览器直连」两种。
+ *  旧的平台代理模式在主迁移里已经改成直连或关闭。 */
 export const aiMode = (s: AISettings): AISettings['mode'] => {
-  if (s.mode === 'off') return 'off';        // 显式关闭优先，用户在设置里关掉就是关掉
-  if (s.apiKey.trim()) return 'browser';     // 本机有厂商 Key → 直连，不经过云函数
-  return s.mode || 'off';
+  if (s.mode === 'off') return 'off';
+  if (s.apiKey.trim()) return 'browser';
+  return 'off';
 };
 
-/** 全站唯一的「AI 是否已启用」判定。所有 AI 能力都走这里，
- *  后台代理接好后只需在设置页切到 proxy 并填地址，全站立即生效。 */
+/** 全站唯一的「AI 是否已启用」判定。 */
 export function aiEnabled(s: AISettings): boolean {
-  const m = aiMode(s);
-  if (m === 'off' || !s.baseUrl.trim()) return false;
-  if (m === 'proxy') return true;                 // 密钥与模型都在后台
-  return Boolean(s.apiKey.trim());               // 浏览器直连
+  return aiMode(s) === 'browser' && Boolean(s.baseUrl.trim()) && Boolean(s.apiKey.trim());
 }
-/** 保持原有导出名，让旧调用点自动获得代理模式支持 */
+/** 保持原有导出名，让旧调用点自动获得相同判断 */
 export const aiConfigured = aiEnabled;
 
 export const aiStatusLabel = (s: AISettings, en = false): string => {
   if (!aiEnabled(s)) return en ? 'Local suggestions · AI not called' : '本地建议 · 未调用 AI';
-  const m = aiMode(s);
-  if (m === 'proxy') return en ? 'AI connected · 7 models (DeepSeek / Kimi / Doubao-Seed / GLM)' : 'AI 已接入 · 7 款模型（DeepSeek / Kimi / Doubao-Seed / GLM）';
   return en ? `AI connected · ${s.textModel.trim() || 'custom model'}` : `AI 已接入 · ${s.textModel.trim() || '自定义模型'}`;
 };
 
-/** 构造鉴权头：代理模式不发厂商 Key，可选发一个自有令牌 */
+/** 构造鉴权头：只带用户自己的厂商 Key，不带任何平台令牌。 */
 function authHeaders(s: AISettings): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  const m = aiMode(s);
-  if (m === 'browser') h.Authorization = `Bearer ${s.apiKey.trim()}`;
-  if (m === 'proxy' && s.proxyToken?.trim()) h['X-LunaSol-Token'] = s.proxyToken.trim();
-  // CloudBase 登录态：云函数 guard 校验用
-  if (s.cloudbaseUid?.trim()) h['X-CloudBase-Uid'] = s.cloudbaseUid.trim();
+  if (aiMode(s) === 'browser') h.Authorization = `Bearer ${s.apiKey.trim()}`;
   return h;
 }
 
@@ -264,10 +215,8 @@ export async function llmImage(prompt: string, s: AISettings): Promise<{ src: st
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 120000);
     try {
-      // 服务端按 access token 认人扣分；没有 token 云函数会直接 401，不会出图
-      const accessToken = await cloudAccessToken().catch(() => '');
+      // 直连用户自己的厂商接口；不经过任何平台代理，也不带平台令牌。
       const headers = authHeaders(s);
-      if (accessToken) headers['X-CloudBase-Token'] = accessToken;
       const res = await fetch(endpoint(s.baseUrl, '/images/generations'), {
         method: 'POST',
         headers,

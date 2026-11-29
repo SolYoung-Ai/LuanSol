@@ -22,7 +22,7 @@ import {
   CHAT_MODELS, FALLBACK_CHAT_MODEL, FREE_CHAT_MODEL, chatModel, costOfUsage, isPeakNow,
 } from '../src/cloud/chatModels';
 import { toastTone } from '../src/store';
-import { SUPABASE, supabaseConfigured, deepSeekReady } from '../src/cloud/config';
+import { SUPABASE, supabaseConfigured } from '../src/cloud/config';
 import { validateBarcode, encodeBarcode, decodeEan, verifyBarcode } from '../src/v3/barcode';
 import { DEFAULT_AI, aiEnabled, aiMode, aiStatusLabel } from '../src/engine/llm';
 import { AI_TASKS, TASK_FOR_STEP } from '../src/ai/tasks';
@@ -453,14 +453,14 @@ export async function runTests(): Promise<Result[]> {
   aiDraft.primary_color = '#2b4c7e';
   aiDraft.target_audience = { ...aiDraft.target_audience, groups: ['高端消费群体'] };
   const aiCtx = buildAIContext(aiDraft, '想做得更清淡');
-  const proxyAI = { ...DEFAULT_AI, mode: 'proxy' as const, apiKey: '', textModel: '', baseUrl: 'https://backend.example.com/v1' };
+  const proxyAI = { ...DEFAULT_AI, mode: 'browser' as const, apiKey: 'sk-test', textModel: 'test-model', baseUrl: 'https://backend.example.com/v1' };
 
-  await t('AI 接入模式 · 后台代理无需前端 Key 即可全站启用', () => {
+  await t('AI 接入模式 · 只有自带 Key 直连才算启用', () => {
     A(!aiEnabled({ ...DEFAULT_AI, mode: 'off', apiKey: 'sk-x' }), 'off 模式不应启用');
     A(!aiEnabled({ ...DEFAULT_AI, mode: 'browser', apiKey: '' }), '浏览器直连缺 Key 不应启用');
     A(aiEnabled({ ...DEFAULT_AI, mode: 'browser', apiKey: 'sk-x' }), '浏览器直连应启用');
-    A(aiEnabled(proxyAI), '后台代理模式被前端 Key 判定挡住了');
-    A(aiMode(proxyAI) === 'proxy' && aiStatusLabel(proxyAI).includes('AI 已接入'), '代理状态标注不正确');
+    A(aiEnabled(proxyAI), '自带 Key 直连应启用');
+    A(aiMode(proxyAI) === 'browser' && aiStatusLabel(proxyAI).includes('AI 已接入'), '直连状态标注不正确');
     A(aiCapabilitySummary().total === 12 && aiCapabilitySummary().steps === 9, '能力点数量异常');
     return `total=${aiCapabilitySummary().total} / steps=${aiCapabilitySummary().steps}`;
   });
@@ -511,7 +511,7 @@ export async function runTests(): Promise<Result[]> {
       return { suggestions: [{ title: 'AI 推荐 · 元青花', detail: '符合高端茶叶定位', value: { style_id: 'yuan-blue' } }] };
     });
     const real = await runAITask('style.recommend', aiCtx, proxyAI);
-    A(real.source === 'ai' && real.suggestions[0].title.includes('AI'), '代理接入后 AI 结果未生效');
+    A(real.source === 'ai' && real.suggestions[0].title.includes('AI'), '直连接入后 AI 结果未生效');
 
     registerAITransport(async () => { throw new Error('backend down'); });
     const failed = await runAITask('color.primary', aiCtx, proxyAI);
@@ -656,7 +656,6 @@ export async function runTests(): Promise<Result[]> {
     // Node 测试环境没有 VITE_* 变量，必须诚实报告「未配置」而不是默认成功
     A(supabaseConfigured === false, '缺少环境变量时不应认为 Supabase 已配置');
     A(SUPABASE.url === '' && SUPABASE.anonKey === '', '缺少环境变量时不应带入占位值');
-    A(deepSeekReady === false, '缺少代理地址时不应认为 DeepSeek 已接入');
     return '未配置状态如实上报';
   });
 

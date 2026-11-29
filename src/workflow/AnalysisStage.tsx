@@ -69,7 +69,6 @@ export default function AnalysisStage() {
   const { s, patchWorkflow, setToast } = useApp();
   const auth = useAuth();
   // 与现有编辑器调用点一致：注入当前登录用户 id，云函数 guard 据此校验
-  const aiWithUid = { ...s.ai, cloudbaseUid: auth.user?.id || '' };
   const project = s.projects.find((p) => p.id === s.activeId);
   const wf = project?.workflow;
 
@@ -82,7 +81,7 @@ export default function AnalysisStage() {
     setPhase('running');
     setErrorMsg('');
     try {
-      const result = await runAnalysis(wf.productInfo, wf.referenceImages, wf.mode, aiWithUid);
+      const result = await runAnalysis(wf.productInfo, wf.referenceImages, wf.mode, s.ai);
       setReport(result);
       patchWorkflow(project.id, { analysis: result });
       setPhase('ready');
@@ -110,7 +109,7 @@ export default function AnalysisStage() {
     patchWorkflow(project.id, { analysis: confirmed, stage: 'concepts' });
     setPhase('conceptsLoading');
     try {
-      const concepts = await generateConcepts(confirmed, wf.mode, aiWithUid);
+      const concepts = await generateConcepts(confirmed, wf.mode, s.ai);
       if (!concepts.length) {
         setToast('方案生成失败，请重试');
         setPhase('ready');

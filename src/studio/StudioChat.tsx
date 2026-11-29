@@ -31,7 +31,6 @@ const msgId = () => `m_${Date.now().toString(36)}${Math.random().toString(36).sl
 interface Props {
   messages: StudioChatMsg[];
   onChange: (next: StudioChatMsg[]) => void;
-  cloudbaseUid: string;
   /** 没有打开项目时给一句说明，不假装读到了需求 */
   idle?: boolean;
   onOpenProject?: () => void;
@@ -156,7 +155,7 @@ function PlanCard({
 }
 
 export default function StudioChat({
-  messages, onChange, cloudbaseUid, idle, onOpenProject,
+  messages, onChange, idle, onOpenProject,
   project, design, faceKey = 'front', panel = null, selectedIds = [], context = '',
   onApplyAI, onUndo,
 }: Props) {
@@ -222,7 +221,7 @@ export default function StudioChat({
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
-      const ai = { ...loadAI(), textModel: FREE_CHAT_MODEL, cloudbaseUid };
+      const ai = { ...loadAI(), textModel: FREE_CHAT_MODEL };
 
       /** 需求页没有画布：走原来的只读顾问，不给模型任何修改工具。 */
       if (!canvasReady || !ctx) {
@@ -290,7 +289,7 @@ ${context}
       if (abortRef.current === ctrl) abortRef.current = null;
       setBusy(false);
     }
-  }, [busy, text, idle, project, design, panel, canvasReady, ctx, context, cloudbaseUid, commitMsgs, push, snapshot, t, onOpenProject]);
+  }, [busy, text, idle, project, design, panel, canvasReady, ctx, context, commitMsgs, push, snapshot, t, onOpenProject]);
 
   const confirm = useCallback((id: string) => {
     const msg = live.current.find((m) => m.id === id);
