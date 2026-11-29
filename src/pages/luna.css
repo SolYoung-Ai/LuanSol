@@ -27,6 +27,7 @@
 .lc-user-meta { min-width: 0; }
 .lc-user-name { font-size: 13px; color: #222; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-user-sub { font-size: 11px; color: #aaa; }
+.lc-mask { display: none; }
 .lc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .lc-mobile-top { display: none; }
 .lc-setup { margin: 12px auto 0; max-width: 760px; width: calc(100% - 32px); background: #fff8f1; border: 1px solid #f5dcc6; color: #7a4a22; border-radius: 10px; padding: 9px 12px; font-size: 13px; display: flex; align-items: center; gap: 12px; justify-content: space-between; }
